@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#f8f4f0" />
+<meta name="referrer" content="no-referrer" />
+<title>离线地图</title>
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css" />
+<style>
+  :root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--panel-bg:rgba(255,255,255,.95);--text:#1a1a1a;--muted:#6b7280;--accent:#2563eb;--border:#e5e7eb;--danger:#dc2626;--ok:#15803d;--radius:14px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);overscroll-behavior:none}
+  #map{position:absolute;inset:0}
+  .topbar{position:absolute;top:calc(10px + var(--safe-top));left:10px;right:10px;z-index:20;display:flex;gap:8px;align-items:center;pointer-events:none}
+  .topbar>*{pointer-events:auto}
+  .brand{display:flex;align-items:center;gap:8px;background:var(--panel-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:6px 14px 6px 6px;border-radius:var(--radius);font-weight:600;font-size:14px;box-shadow:0 2px 12px rgba(0,0,0,.08);white-space:nowrap}
+  .apk-btn{width:32px;height:32px;border:none;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0;box-shadow:0 2px 6px rgba(37,99,235,.35)}
+  .apk-btn:active{transform:scale(.94)}
+  .apk-btn svg{width:18px;height:18px;display:block}
+  .spacer{flex:1}
+  .icon-btn{width:42px;height:42px;border:none;border-radius:var(--radius);background:var(--panel-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:18px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text)}
+  .icon-btn:active{transform:scale(.94)}
+  .icon-btn.active{background:var(--accent);color:#fff}
+  .search-wrap{position:absolute;top:calc(62px + var(--safe-top));left:10px;right:10px;z-index:19;pointer-events:none}
+  .search-wrap>*{pointer-events:auto}
+  .search-box{display:flex;gap:6px;background:var(--panel-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:12px;padding:6px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+  .search-box input{flex:1;border:none;background:transparent;padding:8px 10px;font-size:14px;outline:none;color:var(--text)}
+  .search-box button{border:none;background:var(--accent);color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}
+  .search-results{margin-top:6px;background:var(--panel-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.1);max-height:220px;overflow-y:auto;display:none}
+  .search-results.show{display:block}
+  .search-item{padding:10px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);line-height:1.5}
+  .search-item:last-child{border-bottom:none}
+  .search-item:active{background:#eff6ff}
+  .search-item .sub{color:var(--muted);font-size:11px}
+  .panel{position:absolute;left:10px;right:10px;bottom:calc(10px + var(--safe-bottom));z-index:20;background:var(--panel-bg);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:18px;box-shadow:0 8px 32px rgba(0,0,0,.14);display:flex;flex-direction:column;max-height:52vh;transition:max-height .25s ease;overflow:hidden}
+  .panel.collapsed{max-height:56px}
+  .panel-head{display:flex;align-items:center;gap:8px;padding:10px 12px;user-select:none;flex-shrink:0}
+  .tabs{display:flex;gap:4px;flex:1}
+  .tab{flex:1;padding:8px 12px;border:none;background:transparent;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-radius:8px;position:relative}
+  .tab.active{background:var(--accent);color:#fff}
+  .tab .badge{position:absolute;top:2px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--danger);display:none}
+  .tab.has-update .badge{display:block}
+  .collapse-btn{width:28px;height:28px;border:none;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;transition:transform .25s}
+  .panel.collapsed .collapse-btn{transform:rotate(180deg)}
+  .panel-body{padding:0 16px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .view{display:block}
+  .section-label{font-size:12px;color:var(--muted);margin:14px 0 8px;font-weight:500}
+  .section-label:first-child{margin-top:4px}
+  .city-filter{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:13px;width:100%;outline:none;margin-bottom:8px}
+  .city-filter:focus{border-color:var(--accent)}
+  .city-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .city-card{border-radius:10px;background:#f9fafb;border:1px solid var(--border);font-size:13px;overflow:hidden}
+  .city-header{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
+  .city-header:active{background:#eff6ff}
+  .city-header .city-info{flex:1;min-width:0}
+  .city-header .city-name{font-weight:500}
+  .city-header .city-meta{font-size:11px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .city-header .city-status{padding:3px 9px;border-radius:6px;font-size:11px;background:#e5e7eb;color:#374151;flex-shrink:0;white-space:nowrap}
+  .city-status.ready{background:#dcfce7;color:#166534}
+  .city-status.pending{background:#fef3c7;color:#92400e}
+  .city-status.downloading{background:#dbeafe;color:#1e40af}
+  .city-status.error{background:#fee2e2;color:#991b1b}
+  .city-status.loading{background:#dbeafe;color:#1e40af}
+  .city-header .expand-btn{width:24px;height:24px;border:none;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;flex-shrink:0;padding:0}
+  .city-header .expand-btn.spin{transform:rotate(180deg)}
+  .progress-bar{width:100%;height:3px;background:#e5e7eb;overflow:hidden;display:none}
+  .progress-bar.show{display:block}
+  .progress-bar>div{height:100%;background:var(--accent);width:0;transition:width .2s}
+  .city-extra{background:#fff;border-top:1px solid var(--border);padding:10px 12px;display:none}
+  .city-extra.show{display:block}
+  .extra-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12px}
+  .extra-row .extra-label{flex:1;color:var(--muted)}
+  .extra-row .mini-btn{border:1px solid var(--border);background:#f9fafb;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;color:var(--text)}
+  .extra-row .mini-btn:active{background:#eff6ff}
+  .extra-row .mini-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .district-list{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+  .district-item{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;background:#f9fafb;font-size:12px;border:1px solid var(--border);cursor:pointer}
+  .district-item:active{background:#eff6ff}
+  .district-item .district-info{flex:1}
+  .district-item .district-meta{font-size:11px;color:var(--muted);margin-top:1px}
+  .district-item .district-status{padding:2px 7px;border-radius:5px;font-size:10px;background:#e5e7eb;color:#374151}
+  .district-item .district-status.ready{background:#dcfce7;color:#166534}
+  .district-item .district-status.downloading{background:#dbeafe;color:#1e40af}
+  .district-item .district-status.error{background:#fee2e2;color:#991b1b}
+  .poi-cat-row,.dist-row,.mode-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .poi-chip,.dist-chip,.mode-chip{flex:1 1 auto;min-width:60px;padding:9px 6px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:12px;cursor:pointer;text-align:center}
+  .poi-chip.active,.dist-chip.active,.mode-chip.active{background:#eff6ff;border-color:var(--accent);color:var(--accent);font-weight:600}
+  .file-label{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;border:1.5px dashed var(--border);border-radius:10px;text-align:center;color:var(--accent);font-size:13px;font-weight:500;cursor:pointer;background:#fafbff}
+  .file-label:active{background:#eff6ff}
+  .file-label input{display:none}
+  .stored-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .stored-item{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;background:#f9fafb;font-size:12px}
+  .stored-item .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .stored-item .name:hover{color:var(--accent)}
+  .stored-item .del,.stored-item .eye{border:none;background:transparent;font-size:15px;cursor:pointer;padding:4px 6px;border-radius:6px}
+  .stored-item .del{color:var(--danger)}
+  .stored-item .eye{color:var(--muted)}
+  .stored-item .eye.active{color:var(--accent)}
+  .stored-empty{font-size:12px;color:var(--muted);padding:6px 0}
+  .nearby-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:260px;overflow-y:auto}
+  .nearby-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:#f9fafb;font-size:13px;cursor:pointer}
+  .nearby-item:active{background:#eff6ff}
+  .nearby-item .emoji{font-size:18px;flex-shrink:0}
+  .nearby-item .info{flex:1;overflow:hidden}
+  .nearby-item .info .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nearby-item .info .dist{font-size:11px;color:var(--muted);margin-top:2px}
+  .route-form{display:flex;flex-direction:column;gap:8px}
+  .route-input-row{display:flex;gap:6px;align-items:center;background:#f9fafb;border:1px solid var(--border);border-radius:10px;padding:4px 8px}
+  .route-input-row input{flex:1;border:none;background:transparent;padding:8px 4px;font-size:13px;outline:none;color:var(--text)}
+  .route-input-row button{border:none;background:transparent;color:var(--accent);font-size:18px;cursor:pointer;padding:4px 6px;border-radius:6px}
+  .route-input-row button:active{background:#eff6ff}
+  .route-actions{display:flex;gap:8px;margin-top:8px}
+  .route-actions button{flex:1;padding:11px;border:none;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:#f3f4f6;color:var(--text)}
+  .saved-routes{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .saved-route-item{padding:8px 12px;border-radius:8px;border:1px solid var(--border);font-size:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;background:#fff}
+  .saved-route-item:active{background:#eff6ff}
+  .saved-route-item .del-btn{color:var(--danger);font-size:16px;padding:0 4px;border:none;background:none;cursor:pointer}
+  .status{font-size:12px;color:var(--muted);margin-top:14px;word-break:break-all;line-height:1.5;min-height:18px}
+  .status.ok{color:var(--ok)}
+  .status.err{color:var(--danger)}
+  .status.loading{color:var(--accent)}
+  .hint-box{background:#eff6ff;border-radius:10px;padding:10px;font-size:11px;line-height:1.6;color:#1e40af;margin-top:8px}
+  .version-badge{background:#fef3c7;color:#92400e;border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:8px;display:none;align-items:center;gap:8px}
+  .version-badge.show{display:flex}
+  .version-badge button{margin-left:auto;border:none;background:var(--accent);color:#fff;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer}
+  .net-badge{font-size:11px;color:var(--muted);background:#f3f4f6;padding:4px 8px;border-radius:6px;margin-bottom:8px;display:inline-block}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-backdrop.show{display:flex}
+  .modal{background:#fff;border-radius:18px;width:100%;max-width:440px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto}
+  .modal h2{margin:0 0 12px;font-size:17px}
+  .modal p{margin:0 0 10px;font-size:13px;line-height:1.7;color:#374151}
+  .modal code{background:#f3f4f6;padding:1px 6px;border-radius:5px;font-family:ui-monospace,monospace;font-size:12px}
+  .modal .actions{display:flex;gap:10px;margin-top:16px}
+  .modal .actions .btn{flex:1;padding:11px;border:none;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;text-align:center;text-decoration:none;display:block}
+  @media(min-width:768px){.panel{left:auto;right:16px;bottom:16px;width:400px;max-height:72vh}.topbar{right:auto}.search-wrap{right:auto;width:380px}}
+  @media(min-width:1100px){.panel{width:440px;right:24px;bottom:24px}}
+  @media(max-height:500px) and (orientation:landscape){.panel{max-height:66vh;bottom:8px}.topbar{top:8px}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <button class="apk-btn" id="btnApk" title="下载 APK 版本">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 18H6a4 4 0 0 1 0-8c.6 0 1.1.1 1.7.3A5.5 5.5 0 0 1 18 10.5 4.5 4.5 0 0 1 19 18z"/></svg>
+    </button>
+    <span>离线地图</span>
+  </div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="btnLocate" title="定位">◎</button>
+</header>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索当前视野内地点 / POI" autocomplete="off" />
+    <button id="searchBtn">搜索</button>
+  </div>
+  <div class="search-results" id="searchResults"></div>
+</div>
+
+<section class="panel" id="panel">
+  <div class="panel-head" id="panelHead">
+    <div class="tabs">
+      <button class="tab active" data-tab="data">数据管理 <span class="badge"></span></button>
+      <button class="tab" data-tab="nearby">附近设施</button>
+      <button class="tab" data-tab="route">路线</button>
+    </div>
+    <button class="collapse-btn" id="collapseBtn" title="折叠/展开">▼</button>
+  </div>
+  <div class="panel-body">
+    <div class="view" id="view-data">
+      <div class="version-badge" id="versionBadge">
+        <span id="versionText">有新数据可用</span>
+        <button id="btnRefresh">刷新</button>
+      </div>
+      <div class="section-label">城市（点击加载）</div>
+      <input type="text" class="city-filter" id="cityFilterInput" placeholder="筛选城市…" autocomplete="off" />
+      <div id="netBadge" class="net-badge">网络：检测中…</div>
+      <div class="city-list" id="cityList">
+        <div class="stored-empty">正在获取城市列表…</div>
+      </div>
+      <div class="section-label">手动导入</div>
+      <label class="file-label">＋ 导入 .pmtiles 底图<input type="file" id="pmtilesInput" accept=".pmtiles" /></label>
+      <div class="stored-list" id="pmtilesList"></div>
+      <div class="section-label">地铁线路</div>
+      <label class="file-label">＋ 导入线路 GeoJSON<input type="file" id="subwayLineInput" accept=".geojson,.json" /></label>
+      <div class="stored-list" id="subwayLineList"></div>
+      <div class="section-label">地铁出入口</div>
+      <label class="file-label">＋ 导入出入口 GeoJSON<input type="file" id="subwayEntranceInput" accept=".geojson,.json" /></label>
+      <div class="stored-list" id="subwayEntranceList"></div>
+      <div class="status" id="status">正在初始化…</div>
+    </div>
+
+    <div class="view" id="view-nearby" style="display:none">
+      <div class="section-label">定位方式</div>
+      <div class="mode-row" id="modeRow">
+        <button class="mode-chip active" data-mode="auto">📍 自动定位</button>
+        <button class="mode-chip" data-mode="manual">🖱 地图选点</button>
+      </div>
+      <div class="section-label">距离范围</div>
+      <div class="dist-row" id="distRow">
+        <button class="dist-chip active" data-dist="0">当前屏幕</button>
+        <button class="dist-chip" data-dist="500">500m 内</button>
+        <button class="dist-chip" data-dist="1000">1km 内</button>
+        <button class="dist-chip" data-dist="3000">3km 内</button>
+      </div>
+      <div class="hint-box" style="margin:0 0 8px">提示：缩小地图（双指捏合）可加载更大范围的周边数据。若显示无，请先缩小地图或切换距离。</div>
+      <div class="section-label">设施类别</div>
+      <div class="poi-cat-row" id="poiCatRow">
+        <button class="poi-chip active" data-cat="all">全部</button>
+        <button class="poi-chip" data-cat="scenic">🏞️ 景区</button>
+        <button class="poi-chip" data-cat="subway_entrance">🚇 地铁口</button>
+        <button class="poi-chip" data-cat="bus_stop">🚏 公交站</button>
+        <button class="poi-chip" data-cat="station">🚄 火车站</button>
+        <button class="poi-chip" data-cat="parking">🅿️ 停车场</button>
+        <button class="poi-chip" data-cat="taxi">🚕 出租车</button>
+        <button class="poi-chip" data-cat="hotel">🏨 酒店</button>
+        <button class="poi-chip" data-cat="restaurant">🍽️ 餐馆</button>
+        <button class="poi-chip" data-cat="bank">🏦 银行ATM</button>
+        <button class="poi-chip" data-cat="convenience">🏪 便利店超市</button>
+        <button class="poi-chip" data-cat="toilets">🚻 厕所</button>
+      </div>
+      <div class="nearby-list" id="nearbyList">
+        <div class="stored-empty">请先加载底图并设置定位。</div>
+      </div>
+    </div>
+
+    <div class="view" id="view-route" style="display:none">
+      <div class="section-label">起终点 <span style="font-size:11px;color:#6b7280">(输入"我的位置"自动获取)</span></div>
+      <div class="route-form">
+        <div class="route-input-row">
+          <input type="text" id="routeOrigin" placeholder="起点（地名 / 坐标 / 我的位置）" autocomplete="off" />
+          <button id="pickOrigin" title="地图选点">📍</button>
+        </div>
+        <div class="route-input-row">
+          <input type="text" id="routeDest" placeholder="终点（地名 / 坐标 / 我的位置）" autocomplete="off" />
+          <button id="pickDest" title="地图选点">📍</button>
+        </div>
+      </div>
+      <div class="route-actions">
+        <button class="btn-ghost" id="btnClearRoute">清除</button>
+        <button class="btn-primary" id="btnGenRoute">生成路线</button>
+        <button class="btn-primary" style="background:#f59e0b;" id="btnSaveRoute">收藏</button>
+      </div>
+      <div class="saved-routes" id="savedRoutesList"></div>
+      <div class="hint-box">当前路线为直线演示，真实路径需接入 Valhalla 等离线路由引擎（APK 后续版本）。</div>
+    </div>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="downloadModal">
+  <div class="modal">
+    <h2 id="dlTitle">下载地图数据</h2>
+    <div id="dlDesc"></div>
+    <div class="actions">
+      <button class="btn ghost" id="btnCancelDownload">取消</button>
+      <a class="btn primary" id="btnGoDownload" href="#" target="_blank" rel="noopener">前往迅雷下载</a>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="apkModal">
+  <div class="modal">
+    <h2>下载安卓 App 版本</h2>
+    <p>App 版本功能更全面：离线定位、路线规划、完整数据管理，体验更流畅。网页版功能受限。</p>
+    <div class="actions">
+      <button class="btn ghost" id="btnCancelApk">稍后</button>
+      <a class="btn primary" id="btnGoApk" href="#" target="_blank" rel="noopener">前往下载</a>
+    </div>
+  </div>
+</div>
+
+<script src="./vendor/maplibre-gl/maplibre-gl.js"></script>
+<script src="./vendor/pmtiles/pmtiles.js"></script>
+
+<script type="module">
+  if (typeof window.maplibregl === 'undefined' || typeof window.pmtiles === 'undefined') {
+    document.body.innerHTML = '<div style="padding:40px;font-family:system-ui;color:#b91c1c"><h2>库未加载</h2><p>请确认 vendor/ 下的两个 js 文件存在。</p></div>';
+    throw new Error('libs missing');
+  }
+  const { PMTiles, Protocol } = window.pmtiles;
+
+  /* ========= 配置 ========= */
+  const REMOTE_DATA_URL = './data.json';
+  const FALLBACK_APK_URL = 'https://pan.xunlei.com/s/VP7ru000sC-Fj-KVZActKATqA1?pwd=6rpz#';
+  const FALLBACK_XUNLEI_FOLDER = 'https://pan.xunlei.com/s/VP7rLOV6zLu-DeH6C_tQfvUVA1?pwd=k4fd#';
+  const DEFAULT_PMTILES_URL = './guangzhou.pmtiles';
+  const CACHE_JSON_KEY = 'offline-map:data-json';
+  const CACHE_VERSION_KEY = 'offline-map:version';
+  const SAVED_ROUTES_KEY = 'offline-map:saved-routes';
+  const DB_NAME = 'offline-map-db', PMTILES_STORE = 'pmtiles', GEOJSON_STORE = 'geojson';
+
+  /* ========= 网络类型检测 ========= */
+  function detectNetwork() {
+    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    let type = 'unknown', isWiFi = null;
+    if (c) {
+      type = c.type || 'unknown';
+      if (type === 'wifi' || type === 'ethernet') isWiFi = true;
+      else if (type === 'cellular' || type === '2g' || type === '3g' || type === '4g' || type === '5g' || type === 'slow-2g') isWiFi = false;
+      if (isWiFi === null && c.effectiveType === '4g' && c.saveData === false) isWiFi = true;
+    }
+    return { type, isWiFi };
+  }
+
+  function updateNetBadge() {
+    const net = detectNetwork();
+    const el = document.getElementById('netBadge');
+    if (!el) return;
+    if (net.isWiFi === true) { el.textContent = `网络：WiFi（自动加载全部）`; }
+    else if (net.isWiFi === false) { el.textContent = `网络：移动数据（按需加载）`; }
+    else { el.textContent = `网络：无法识别（按需加载）`; }
+  }
+
+  function shouldAutoLoadExtras() {
+    return detectNetwork().isWiFi === true;
+  }
+
+  /* ========= 字体 ========= */
+  const ONLINE_GLYPHS = 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf';
+  const LOCAL_GLYPHS = './assets/fonts/{fontstack}/{range}.pbf';
+  let activeGlyphs = ONLINE_GLYPHS, glyphSwitchLock = false;
+
+  async function probeFontCDN() {
+    try { const r = await fetch('https://protomaps.github.io/basemaps-assets/fonts/Noto%20Sans%20Regular/0-255.pbf', { method: 'HEAD', signal: AbortSignal.timeout(2000), cache: 'no-store', referrerPolicy: 'no-referrer' }); return r.ok; }
+    catch { return false; }
+  }
+
+  /* ========= 类别映射 ========= */
+  const CATEGORY_KINDS = {
+    scenic:      ['park', 'garden', 'nature_reserve', 'protected_area', 'attraction', 'viewpoint', 'zoo', 'theme_park', 'monument', 'memorial', 'castle', 'ruins', 'archaeological_site', 'tourist_attraction'],
+    subway_entrance: ['subway_entrance'],
+    bus_stop:    ['bus_stop', 'bus_station'],
+    station:     ['station', 'halt'],
+    parking:     ['parking', 'parking_entrance', 'parking_space', 'motorcycle_parking', 'bicycle_parking'],
+    taxi:        ['taxi'],
+    hotel:       ['hotel', 'motel', 'hostel', 'guest_house', 'apartment', 'alpine_hut', 'chalet'],
+    restaurant:  ['restaurant', 'fast_food', 'cafe', 'food_court', 'bar', 'pub', 'biergarten'],
+    bank:        ['bank', 'atm', 'bureau_de_change', 'money_transfer', 'financial'],
+    convenience: ['convenience', 'supermarket', 'grocery', 'greengrocer', 'marketplace', 'department_store', 'general', 'mall', 'wholesale'],
+    toilets:     ['toilets']
+  };
+  const CATEGORY_EMOJI = { scenic: '🏞️', subway_entrance: '🚇', bus_stop: '🚏', station: '🚄', parking: '🅿️', taxi: '🚕', hotel: '🏨', restaurant: '🍽️', bank: '🏦', convenience: '🏪', toilets: '🚻' };
+  const ALL_POI_KINDS = Object.values(CATEGORY_KINDS).flat();
+
+  /* ========= IndexedDB ========= */
+  class IndexedDBSource {
+    constructor(db, filename, table) { this.db = db; this.filename = filename; this.table = table; }
+    getKey() { return this.filename; }
+    async exists() { return new Promise((res) => { const q = this.db.transaction(this.table, 'readonly').objectStore(this.table).get(this.filename); q.onsuccess = () => res(!!(q.result && q.result.blob)); q.onerror = () => res(false); }); }
+    async getBytes(offset, length, signal) {
+      signal?.throwIfAborted?.();
+      return new Promise((res) => {
+        const q = this.db.transaction(this.table, 'readonly').objectStore(this.table).get(this.filename);
+        q.onsuccess = async () => { const r = q.result; if (!r || !r.blob) { res({ data: new ArrayBuffer(0) }); return; } try { res({ data: await r.blob.slice(offset, offset + length).arrayBuffer() }); } catch (_) { res({ data: new ArrayBuffer(0) }); } };
+        q.onerror = () => res({ data: new ArrayBuffer(0) });
+      });
+    }
+  }
+
+  let dbPromise = null;
+  function getDb() { if (!dbPromise) dbPromise = new Promise((res, rej) => { const q = indexedDB.open(DB_NAME, 1); q.onupgradeneeded = (e) => { const d = e.target.result; if (!d.objectStoreNames.contains(PMTILES_STORE)) d.createObjectStore(PMTILES_STORE, { keyPath: 'filename' }); if (!d.objectStoreNames.contains(GEOJSON_STORE)) d.createObjectStore(GEOJSON_STORE, { keyPath: 'filename' }); }; q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); return dbPromise; }
+  async function listStore(s) { const d = await getDb(); return new Promise((res) => { const q = d.transaction(s, 'readonly').objectStore(s).getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); }
+  async function delStore(s, k) { const d = await getDb(); return new Promise((res, rej) => { const t = d.transaction(s, 'readwrite'); t.objectStore(s).delete(k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+  async function putPmtiles(f, b) { const d = await getDb(); return new Promise((res, rej) => { const t = d.transaction(PMTILES_STORE, 'readwrite'); t.objectStore(PMTILES_STORE).put({ filename: f, blob: b }); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+  async function putGeojson(f, txt) { const d = await getDb(); return new Promise((res, rej) => { const t = d.transaction(GEOJSON_STORE, 'readwrite'); t.objectStore(GEOJSON_STORE).put({ filename: f, text: txt }); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+  async function getGeojson(f) { const d = await getDb(); return new Promise((res, rej) => { const q = d.transaction(GEOJSON_STORE, 'readonly').objectStore(GEOJSON_STORE).get(f); q.onsuccess = () => res(q.result ? q.result.text : null); q.onerror = () => rej(q.error); }); }
+
+  /* ========= 地图 ========= */
+  const EMPTY_STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#f8f4f0' } }] };
+  const protocol = new Protocol(); maplibregl.addProtocol('pmtiles', protocol.tile);
+  const map = new maplibregl.Map({ container: 'map', style: EMPTY_STYLE, center: [113.3, 23.1], zoom: 10, attributionControl: false, localIdeographFontFamily: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" });
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+
+  async function switchGlyphs(target, reason) {
+    if (target === activeGlyphs || glyphSwitchLock) return;
+    glyphSwitchLock = true;
+    try { if (!map.isStyleLoaded()) await new Promise((r) => map.once('idle', r)); activeGlyphs = target; map.setGlyphs(activeGlyphs); setStatus(`字体：${target === ONLINE_GLYPHS ? '在线' : '本地'}（${reason}）`, 'ok'); }
+    catch (e) { console.warn(e); } finally { glyphSwitchLock = false; }
+  }
+
+  function buildBasemapStyle(url) {
+    return {
+      version: 8, glyphs: activeGlyphs,
+      sources: { basemap: { type: 'vector', url, attribution: '© OpenStreetMap' } },
+      layers: [
+        { id: 'background', type: 'background', paint: { 'background-color': '#f8f4f0' } },
+        { id: 'earth', type: 'fill', source: 'basemap', 'source-layer': 'earth', paint: { 'fill-color': '#f0ebe4' } },
+        { id: 'landuse', type: 'fill', source: 'basemap', 'source-layer': 'landuse', paint: { 'fill-color': '#e6efe0', 'fill-opacity': .7 } },
+        { id: 'water', type: 'fill', source: 'basemap', 'source-layer': 'water', paint: { 'fill-color': '#a0c8f0' } },
+        { id: 'roads-minor', type: 'line', source: 'basemap', 'source-layer': 'roads', filter: ['in', ['get', 'kind'], ['literal', ['minor_road', 'path']]], paint: { 'line-color': '#d6d2ca', 'line-width': .5 } },
+        { id: 'roads-major', type: 'line', source: 'basemap', 'source-layer': 'roads', filter: ['in', ['get', 'kind'], ['literal', ['major_road', 'highway']]], paint: { 'line-color': '#f2b060', 'line-width': 1.2 } },
+        { id: 'boundaries', type: 'line', source: 'basemap', 'source-layer': 'boundaries', paint: { 'line-color': '#b0a0a0', 'line-width': .8, 'line-dasharray': [2, 2] } },
+        { id: 'roads-labels', type: 'symbol', source: 'basemap', 'source-layer': 'roads', minzoom: 13,
+          filter: ['all', ['has', 'name'], ['in', ['get', 'kind'], ['literal', ['highway', 'major_road']]]],
+          layout: { 'text-field': ['coalesce', ['get', 'name:zh'], ['get', 'name']], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 16, 13], 'text-font': ['Noto Sans Regular'], 'symbol-placement': 'line', 'text-rotation-alignment': 'map', 'text-padding': 4, 'text-allow-overlap': false },
+          paint: { 'text-color': '#555', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } },
+        { id: 'places-labels', type: 'symbol', source: 'basemap', 'source-layer': 'places',
+          layout: { 'text-field': ['coalesce', ['get', 'name:zh'], ['get', 'name']], 'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 6, 12, 10, 14, 14, 17], 'text-font': ['Noto Sans Regular'], 'text-padding': 6, 'text-max-width': 8, 'text-allow-overlap': false },
+          paint: { 'text-color': '#333', 'text-halo-color': '#fff', 'text-halo-width': 1.5, 'text-halo-blur': .5 } },
+        { id: 'pois-labels', type: 'symbol', source: 'basemap', 'source-layer': 'pois', minzoom: 14,
+          filter: ['all', ['has', 'name'], ['in', ['get', 'kind'], ['literal', ALL_POI_KINDS]]],
+          layout: { 'text-field': ['format',
+            ['match', ['get', 'kind'],
+              ['park', 'garden', 'nature_reserve', 'protected_area', 'attraction', 'viewpoint', 'zoo', 'theme_park', 'monument', 'memorial', 'castle', 'ruins', 'archaeological_site', 'tourist_attraction'], '🏞️ ',
+              ['subway_entrance'], '🚇 ', ['bus_stop', 'bus_station'], '🚏 ', ['station', 'halt'], '🚄 ',
+              ['parking', 'parking_entrance', 'parking_space', 'motorcycle_parking', 'bicycle_parking'], '🅿️ ',
+              ['taxi'], '🚕 ', ['hotel', 'motel', 'hostel', 'guest_house', 'apartment', 'alpine_hut', 'chalet'], '🏨 ',
+              ['restaurant', 'fast_food', 'cafe', 'food_court', 'bar', 'pub', 'biergarten'], '🍽️ ',
+              ['bank', 'atm', 'bureau_de_change', 'money_transfer', 'financial'], '🏦 ',
+              ['convenience', 'supermarket', 'grocery', 'greengrocer', 'marketplace', 'department_store', 'general', 'mall', 'wholesale'], '🏪 ',
+              ['toilets'], '🚻 ', ''
+            ], {}, ['coalesce', ['get', 'name:zh'], ['get', 'name']], {}
+          ], 'text-size': 12, 'text-font': ['Noto Sans Regular'], 'text-anchor': 'left', 'text-offset': [.3, 0], 'text-max-width': 10, 'text-padding': 4, 'text-allow-overlap': false, 'text-ignore-placement': false,
+          'symbol-sort-key': ['match', ['get', 'kind'], ['scenic', 'park', 'attraction'], 1, ['subway_entrance', 'bus_stop', 'bus_station', 'taxi', 'parking', 'parking_entrance'], 2, ['restaurant', 'fast_food', 'cafe', 'convenience', 'supermarket'], 3, ['hotel', 'station', 'halt', 'bank', 'atm'], 4, 5] },
+          paint: { 'text-halo-color': '#fff', 'text-halo-width': 1.5 } }
+      ]
+    };
+  }
+
+  /* ========= 地铁 ========= */
+  let subwayData = { lines: null, entrances: null }, subwayVisible = true;
+  function addSubwayLayers(geojson, type) {
+    const sourceId = 'subway-' + type;
+    if (map.getSource(sourceId)) map.getSource(sourceId).setData(geojson);
+    else map.addSource(sourceId, { type: 'geojson', data: geojson });
+    if (type === 'lines') {
+      if (!map.getLayer('subway-lines')) {
+        map.addLayer({ id: 'subway-lines', type: 'line', source: sourceId, filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['coalesce', ['get', 'colour'], ['get', 'color'], '#2563eb'], 'line-width': 3, 'line-opacity': .9 } });
+        map.addLayer({ id: 'subway-line-labels', type: 'symbol', source: sourceId, filter: ['==', ['geometry-type'], 'LineString'], layout: { 'text-field': ['coalesce', ['get', 'ref'], ['get', 'name:zh'], ['get', 'name']], 'text-size': 12, 'text-font': ['Noto Sans Regular'], 'symbol-placement': 'line', 'text-rotation-alignment': 'map', 'text-padding': 4 }, paint: { 'text-color': '#1e3a8a', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } });
+      }
+    } else {
+      if (!map.getLayer('subway-entrance-points')) {
+        map.addLayer({ id: 'subway-entrance-points', type: 'circle', source: sourceId, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#f59e0b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+        map.addLayer({ id: 'subway-entrance-labels', type: 'symbol', source: sourceId, filter: ['all', ['==', ['geometry-type'], 'Point'], ['has', 'name']], layout: { 'text-field': ['coalesce', ['get', 'name:zh'], ['get', 'name']], 'text-size': 10, 'text-font': ['Noto Sans Regular'], 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-padding': 2, 'text-allow-overlap': false }, paint: { 'text-color': '#b45309', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } });
+      }
+    }
+    setSubwayVisibility(subwayVisible);
+  }
+  function setSubwayVisibility(v) { subwayVisible = v; ['subway-lines', 'subway-line-labels', 'subway-entrance-points', 'subway-entrance-labels'].forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); }); }
+
+  /* ========= UI ========= */
+  const statusEl = document.getElementById('status');
+  const panel = document.getElementById('panel');
+  const pmtilesListEl = document.getElementById('pmtilesList');
+  const subwayLineListEl = document.getElementById('subwayLineList');
+  const subwayEntranceListEl = document.getElementById('subwayEntranceList');
+  const nearbyListEl = document.getElementById('nearbyList');
+  const poiCatRow = document.getElementById('poiCatRow');
+  const distRow = document.getElementById('distRow');
+  const modeRow = document.getElementById('modeRow');
+  const cityListEl = document.getElementById('cityList');
+  const versionBadge = document.getElementById('versionBadge');
+  const versionText = document.getElementById('versionText');
+  const cityFilterInput = document.getElementById('cityFilterInput');
+
+  function setStatus(t, c = '') { statusEl.textContent = t; statusEl.className = 'status' + (c ? ' ' + c : ''); }
+  function displayName(n) { try { return decodeURIComponent(n); } catch (_) { return n; } }
+  function safeName(n) { return encodeURIComponent(n); }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  /* ========= Tab ========= */
+  let activeTab = 'data';
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
+    ['data', 'nearby', 'route'].forEach((t) => { document.getElementById('view-' + t).style.display = t === tab ? 'block' : 'none'; });
+    if (tab === 'nearby' && map.getSource('basemap')) renderNearbyList();
+    if (tab === 'route') renderSavedRoutes();
+  }
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', (e) => { e.stopPropagation(); switchTab(t.dataset.tab); }));
+  document.getElementById('collapseBtn').addEventListener('click', (e) => { e.stopPropagation(); panel.classList.toggle('collapsed'); });
+
+  /* ========= 定位 ========= */
+  let userMarker = null, userArrowEl = null, watchId = null, gpsPosition = null;
+  let manualLocation = null, manualMarker = null;
+  let pickingMode = 'none';
+
+  function ensureArrowEl() {
+    if (userArrowEl) return;
+    userArrowEl = document.createElement('div');
+    userArrowEl.style.cssText = 'font-size:26px;line-height:1;color:#2563eb;text-shadow:0 1px 4px rgba(0,0,0,.4);transform-origin:center;';
+    userArrowEl.textContent = '➤';
+  }
+  function updateGpsLocation(lng, lat, heading) {
+    ensureArrowEl(); gpsPosition = { lng, lat };
+    if (!userMarker) userMarker = new maplibregl.Marker({ element: userArrowEl, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([lng, lat]).addTo(map);
+    else userMarker.setLngLat([lng, lat]);
+    if (heading != null && isFinite(heading)) userMarker.setRotation(heading);
+  }
+  function setManualLocation(lngLat) {
+    manualLocation = { lng: lngLat.lng, lat: lngLat.lat };
+    if (!manualMarker) {
+      const el = document.createElement('div');
+      el.style.cssText = 'width:20px;height:20px;background:#dc2626;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.4);';
+      manualMarker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat([lngLat.lng, lngLat.lat]).addTo(map);
+      manualMarker.on('dragend', () => { const p = manualMarker.getLngLat(); manualLocation = { lng: p.lng, lat: p.lat }; renderNearbyList(); });
+    } else manualMarker.setLngLat([lngLat.lng, lngLat.lat]);
+    renderNearbyList();
+  }
+  function getReferenceLocation() {
+    if (manualLocation) return manualLocation;
+    if (gpsPosition) return gpsPosition;
+    const c = map.getCenter();
+    return { lng: c.lng, lat: c.lat };
+  }
+
+  map.on('click', (e) => {
+    if (pickingMode === 'manual-location') { setManualLocation(e.lngLat); pickingMode = 'none'; map.getCanvas().style.cursor = ''; setStatus('已设置手动定位点', 'ok'); }
+    else if (pickingMode === 'route-origin') { setRoutePoint('origin', e.lngLat); pickingMode = 'none'; map.getCanvas().style.cursor = ''; }
+    else if (pickingMode === 'route-dest') { setRoutePoint('dest', e.lngLat); pickingMode = 'none'; map.getCanvas().style.cursor = ''; }
+  });
+
+  const btnLocate = document.getElementById('btnLocate');
+  
+  function startAutoLocate() {
+    if (!navigator.geolocation) { setStatus('当前环境不支持定位', 'err'); return; }
+    if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; btnLocate.classList.remove('active'); setStatus('已停止 GPS'); return; }
+    setStatus('正在定位…', 'loading'); btnLocate.classList.add('active');
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => { 
+        const { longitude, latitude, heading } = pos.coords; 
+        updateGpsLocation(longitude, latitude, heading); 
+        if (map.getZoom() < 10) map.flyTo({ center: [longitude, latitude], zoom: 12 }); 
+        setStatus('GPS 定位中', 'ok'); 
+        // 首次定位成功后，在 WiFi 环境下自动匹配加载城市数据
+        if (shouldAutoLoadExtras() && !activePmtiles) {
+          autoLoadCityByCoords(longitude, latitude);
+        }
+      },
+      (err) => { setStatus(`定位失败：${err.message}`, 'err'); btnLocate.classList.remove('active'); watchId = null; },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 }
+    );
+  }
+  btnLocate.onclick = startAutoLocate;
+
+  // 自动寻找最近城市
+  async function autoLoadCityByCoords(lng, lat) {
+    if (!remoteData || !remoteData.cities) return;
+    let closestCity = null, minDist = Infinity;
+    remoteData.cities.forEach(city => {
+      if (city.center && city.center.length === 2) {
+        const d = haversine(lng, lat, city.center[0], city.center[1]);
+        if (d < minDist) { minDist = d; closestCity = city; }
+      }
+    });
+    // 如果距离小于 100 公里，自动加载
+    if (closestCity && minDist < 100000) {
+      setStatus(`已匹配城市：${closestCity.name}，准备自动加载…`, 'loading');
+      const localFiles = await listStore(PMTILES_STORE);
+      const localSet = new Set(localFiles.map(f => displayName(f)));
+      
+      // 模拟点击卡片
+      const cardEl = cityListEl.querySelector(`[data-city-id="${closestCity.id}"]`);
+      if (cardEl) {
+        handleCityLoad(closestCity, cardEl);
+      }
+    }
+  }
+
+  modeRow.addEventListener('click', (e) => {
+    const chip = e.target.closest('.mode-chip'); if (!chip) return;
+    modeRow.querySelectorAll('.mode-chip').forEach((c) => c.classList.remove('active'));
+    chip.classList.add('active');
+    if (chip.dataset.mode === 'auto') {
+      manualLocation = null;
+      if (manualMarker) { manualMarker.remove(); manualMarker = null; }
+      renderNearbyList();
+    } else {
+      pickingMode = 'manual-location';
+      map.getCanvas().style.cursor = 'crosshair';
+      setStatus('请在地图上点击选择位置（可拖动调整）');
+    }
+  });
+
+  let distanceFilter = 0;
+  distRow.addEventListener('click', (e) => {
+    const chip = e.target.closest('.dist-chip'); if (!chip) return;
+    distRow.querySelectorAll('.dist-chip').forEach((c) => c.classList.remove('active'));
+    chip.classList.add('active');
+    distanceFilter = parseInt(chip.dataset.dist) || 0;
+    renderNearbyList();
+  });
+
+  /* ========= 距离 ========= */
+  function haversine(lng1, lat1, lng2, lat2) {
+    const R = 6371000, toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function formatDist(m) { return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km'; }
+
+  /* ========= POI ========= */
+  function categoryMatches(kind, cat) { if (cat === 'all') return true; const l = CATEGORY_KINDS[cat]; return l ? l.includes(kind) : false; }
+  function getEmojiForKind(kind) { for (const c in CATEGORY_KINDS) if (CATEGORY_KINDS[c].includes(kind)) return CATEGORY_EMOJI[c] || '📍'; return '📍'; }
+
+  function queryPOIs(category = 'all', nameFilter = '') {
+    if (!map.getSource('basemap')) return [];
+    let features; try { features = map.querySourceFeatures('basemap', { sourceLayer: 'pois' }); } catch (_) { return []; }
+    const ref = getReferenceLocation();
+    const seen = new Set(), results = [];
+    features.forEach((f) => {
+      if (!f.geometry || f.geometry.type !== 'Point') return;
+      const props = f.properties || {}, name = props.name;
+      if (!name) return;
+      const kind = props.kind || props.amenity || props.tourism || '';
+      if (!categoryMatches(kind, category)) return;
+      if (nameFilter && !name.toLowerCase().includes(nameFilter.toLowerCase())) return;
+      const lng = f.geometry.coordinates[0], lat = f.geometry.coordinates[1];
+      const key = name + '@' + lng.toFixed(5) + ',' + lat.toFixed(5);
+      if (seen.has(key)) return; seen.add(key);
+      const dist = haversine(ref.lng, ref.lat, lng, lat);
+      if (distanceFilter > 0 && dist > distanceFilter) return;
+      results.push({ name, kind, lng, lat, dist, props });
+    });
+    results.sort((a, b) => a.dist - b.dist);
+    return results;
+  }
+
+  let activePoiCat = 'all';
+  function renderNearbyList() {
+    if (!map.getSource('basemap')) { nearbyListEl.innerHTML = '<div class="stored-empty">请先加载底图。</div>'; return; }
+    const ref = getReferenceLocation();
+    const srcLabel = manualLocation ? '手动点' : (gpsPosition ? 'GPS' : '地图中心');
+    const limitLabel = distanceFilter > 0 ? `${formatDist(distanceFilter)} 内` : '当前屏幕视野';
+    const pois = queryPOIs(activePoiCat, '').slice(0, 60);
+    
+    if (pois.length === 0) { 
+      nearbyListEl.innerHTML = `<div class="stored-empty">以${srcLabel}为中心，${limitLabel}没有找到该类设施。<br><br>👉 尝试缩小地图（双指捏合），或切换为“当前屏幕”。</div>`; 
+      return; 
+    }
+    
+    nearbyListEl.innerHTML = `<div style="font-size:11px;color:#6b7280;padding:0 4px 4px">${srcLabel} · ${limitLabel} · ${pois.length} 个</div>`;
+    pois.forEach((p) => {
+      const el = document.createElement('div'); el.className = 'nearby-item';
+      el.innerHTML = `<span class="emoji">${getEmojiForKind(p.kind)}</span><div class="info"><div class="nm">${escapeHtml(p.name)}</div><div class="dist">${formatDist(p.dist)} · ${escapeHtml(p.kind || '')}</div></div>`;
+      el.onclick = () => map.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 16) });
+      nearbyListEl.appendChild(el);
+    });
+  }
+  poiCatRow.addEventListener('click', (e) => {
+    const chip = e.target.closest('.poi-chip'); if (!chip) return;
+    poiCatRow.querySelectorAll('.poi-chip').forEach((c) => c.classList.remove('active'));
+    chip.classList.add('active'); activePoiCat = chip.dataset.cat; renderNearbyList();
+  });
+  let renderTimer = null;
+  map.on('moveend', () => {
+    if (panel.classList.contains('collapsed') || activeTab !== 'nearby') return;
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(() => { if (map.getSource('basemap')) renderNearbyList(); }, 400);
+  });
+
+  /* ========= 搜索 ========= */
+  const searchResultsEl = document.getElementById('searchResults');
+  const searchInput = document.getElementById('searchInput');
+  
+  function doSearch(q) {
+    q = q.trim(); 
+    if (!q) { searchResultsEl.classList.remove('show'); return; }
+    if (!map.getSource('basemap')) { setStatus('请先加载底图后再搜索', 'err'); return; }
+    
+    const results = queryPOIs('all', q).slice(0, 10);
+    searchResultsEl.innerHTML = '';
+    
+    if (results.length === 0) { 
+      searchResultsEl.innerHTML = '<div class="search-item" style="color:#6b7280">当前视野内无匹配结果。<br>由于底图机制，只能搜索视野范围内的地点。请缩小地图（双指捏合）后再试。</div>'; 
+      searchResultsEl.classList.add('show'); 
+      return; 
+    }
+    
+    results.forEach((r) => {
+      const el = document.createElement('div'); el.className = 'search-item';
+      el.innerHTML = `<div>${getEmojiForKind(r.kind)} ${escapeHtml(r.name)}</div><div class="sub">${escapeHtml(r.kind || '')} · ${formatDist(r.dist)}</div>`;
+      el.onclick = () => { map.flyTo({ center: [r.lng, r.lat], zoom: Math.max(map.getZoom(), 16) }); searchResultsEl.classList.remove('show'); searchInput.value = r.name; };
+      searchResultsEl.appendChild(el);
+    });
+    searchResultsEl.classList.add('show');
+  }
+  
+  document.getElementById('searchBtn').onclick = () => doSearch(searchInput.value);
+  searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(e.target.value); });
+  searchInput.addEventListener('input', (e) => { if (e.target.value.trim().length >= 2) doSearch(e.target.value); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.search-wrap')) searchResultsEl.classList.remove('show'); });
+
+  /* ========= 路线及收藏 ========= */
+  const routeOriginEl = document.getElementById('routeOrigin');
+  const routeDestEl = document.getElementById('routeDest');
+  const savedRoutesListEl = document.getElementById('savedRoutesList');
+  let routeOrigin = null, routeDest = null;
+  let routeOriginMarker = null, routeDestMarker = null;
+
+  function setRoutePoint(which, lngLat) {
+    const pos = { lng: lngLat.lng, lat: lngLat.lat };
+    const markerColor = which === 'origin' ? '#22c55e' : '#dc2626';
+    const letter = which === 'origin' ? '起' : '终';
+    const el = document.createElement('div');
+    el.style.cssText = `width:24px;height:24px;background:${markerColor};color:#fff;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.4);`;
+    el.textContent = letter;
+    if (which === 'origin') {
+      routeOrigin = pos; routeOriginEl.value = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+      if (routeOriginMarker) routeOriginMarker.remove();
+      routeOriginMarker = new maplibregl.Marker({ element: el }).setLngLat([pos.lng, pos.lat]).addTo(map);
+    } else {
+      routeDest = pos; routeDestEl.value = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+      if (routeDestMarker) routeDestMarker.remove();
+      routeDestMarker = new maplibregl.Marker({ element: el }).setLngLat([pos.lng, pos.lat]).addTo(map);
+    }
+    if (routeOrigin && routeDest) generateRoute();
+  }
+
+  function parseCoordInput(str) {
+    const m = str.match(/^\s*(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\s*$/);
+    if (!m) return null;
+    return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
+  }
+
+  function generateRoute() {
+    if (!routeOrigin || !routeDest) { setStatus('请先设置起点和终点', 'err'); return; }
+    const coords = [[routeOrigin.lng, routeOrigin.lat], [routeDest.lng, routeDest.lat]];
+    const gj = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } };
+    if (map.getSource('route')) map.getSource('route').setData(gj);
+    else {
+      map.addSource('route', { type: 'geojson', data: gj });
+      map.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-color': '#e11d48', 'line-width': 4, 'line-opacity': .85 } });
+    }
+    map.fitBounds([[Math.min(routeOrigin.lng, routeDest.lng), Math.min(routeOrigin.lat, routeDest.lat)], [Math.max(routeOrigin.lng, routeDest.lng), Math.max(routeOrigin.lat, routeDest.lat)]], { padding: 60, duration: 600 });
+    const d = haversine(routeOrigin.lng, routeOrigin.lat, routeDest.lng, routeDest.lat);
+    setStatus(`演示直线 · 直线距离 ${formatDist(d)}（真实路径需 Valhalla）`, 'ok');
+  }
+
+  function clearRoute() {
+    routeOrigin = null; routeDest = null;
+    routeOriginEl.value = ''; routeDestEl.value = '';
+    if (routeOriginMarker) { routeOriginMarker.remove(); routeOriginMarker = null; }
+    if (routeDestMarker) { routeDestMarker.remove(); routeDestMarker = null; }
+    if (map.getLayer('route-line')) map.removeLayer('route-line');
+    if (map.getSource('route')) map.removeSource('route');
+    setStatus('路线已清除');
+  }
+
+  document.getElementById('pickOrigin').onclick = () => { pickingMode = 'route-origin'; map.getCanvas().style.cursor = 'crosshair'; setStatus('请在地图上点击选择起点'); };
+  document.getElementById('pickDest').onclick = () => { pickingMode = 'route-dest'; map.getCanvas().style.cursor = 'crosshair'; setStatus('请在地图上点击选择终点'); };
+  
+  document.getElementById('btnGenRoute').onclick = () => {
+    // 处理“我的位置”
+    if (!routeOrigin && routeOriginEl.value.trim()) {
+      let q = routeOriginEl.value.trim();
+      if (q === '我的位置' || q === '当前位置') {
+        const ref = getReferenceLocation();
+        setRoutePoint('origin', ref);
+      } else {
+        const c = parseCoordInput(q); 
+        if (c) setRoutePoint('origin', c); 
+        else {
+          const results = queryPOIs('all', q);
+          if (results.length > 0) setRoutePoint('origin', results[0]);
+        }
+      }
+    }
+    
+    if (!routeDest && routeDestEl.value.trim()) {
+      let q = routeDestEl.value.trim();
+      if (q === '我的位置' || q === '当前位置') {
+        const ref = getReferenceLocation();
+        setRoutePoint('dest', ref);
+      } else {
+        const c = parseCoordInput(q); 
+        if (c) setRoutePoint('dest', c); 
+        else {
+          const results = queryPOIs('all', q);
+          if (results.length > 0) setRoutePoint('dest', results[0]);
+        }
+      }
+    }
+    generateRoute();
+  };
+  document.getElementById('btnClearRoute').onclick = clearRoute;
+
+  // 收藏路线
+  function getSavedRoutes() {
+    try { return JSON.parse(localStorage.getItem(SAVED_ROUTES_KEY) || '[]'); } catch { return []; }
+  }
+  function saveSavedRoutes(routes) {
+    localStorage.setItem(SAVED_ROUTES_KEY, JSON.stringify(routes));
+  }
+  function renderSavedRoutes() {
+    const routes = getSavedRoutes();
+    savedRoutesListEl.innerHTML = '';
+    if (routes.length === 0) return;
+    routes.forEach((r, idx) => {
+      const el = document.createElement('div');
+      el.className = 'saved-route-item';
+      el.innerHTML = `<span>${escapeHtml(r.name)}</span><button class="del-btn">✕</button>`;
+      el.onclick = (e) => {
+        if(e.target.classList.contains('del-btn')) {
+          routes.splice(idx, 1);
+          saveSavedRoutes(routes);
+          renderSavedRoutes();
+          return;
+        }
+        clearRoute();
+        routeOrigin = r.origin; routeDest = r.dest;
+        routeOriginEl.value = r.originLabel; routeDestEl.value = r.destLabel;
+        setRoutePoint('origin', r.origin);
+        setRoutePoint('dest', r.dest);
+        generateRoute();
+      };
+      savedRoutesListEl.appendChild(el);
+    });
+  }
+  
+  document.getElementById('btnSaveRoute').onclick = () => {
+    if (!routeOrigin || !routeDest) { setStatus('请先生成一条路线再收藏', 'err'); return; }
+    const name = prompt('给这条路线起个名字：', `路线 ${new Date().toLocaleTimeString()}`);
+    if (!name) return;
+    const routes = getSavedRoutes();
+    routes.push({
+      name,
+      origin: routeOrigin, dest: routeDest,
+      originLabel: routeOriginEl.value, destLabel: routeDestEl.value
+    });
+    saveSavedRoutes(routes);
+    renderSavedRoutes();
+    setStatus('路线已收藏', 'ok');
+  };
+
+  [[routeOriginEl, 'origin'], [routeDestEl, 'dest']].forEach(([el, which]) => {
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const q = el.value.trim();
+      if (!q) return;
+      if (q === '我的位置' || q === '当前位置') {
+        setRoutePoint(which, getReferenceLocation()); return;
+      }
+      const coord = parseCoordInput(q);
+      if (coord) { setRoutePoint(which, coord); return; }
+      if (!map.getSource('basemap')) return;
+      const results = queryPOIs('all', q);
+      if (results.length > 0) setRoutePoint(which, results[0]);
+    });
+  });
+
+  /* ========= 远程数据与城市列表 ========= */
+  let remoteData = null;
+
+  async function loadRemoteData(forceRefresh = false) {
+    const cachedVersion = localStorage.getItem(CACHE_VERSION_KEY);
+    const cachedJson = localStorage.getItem(CACHE_JSON_KEY);
+
+    if (!forceRefresh && !navigator.onLine && cachedJson) {
+      try { remoteData = JSON.parse(cachedJson); renderCityList(); applyApkUrl(); return; } catch (_) { }
+    }
+
+    try {
+      const res = await fetch(REMOTE_DATA_URL + '?t=' + Date.now(), { cache: 'no-store', referrerPolicy: 'no-referrer' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.cities) throw new Error('data.json 结构无效');
+      if (data.version !== cachedVersion) {
+        localStorage.setItem(CACHE_JSON_KEY, JSON.stringify(data));
+        localStorage.setItem(CACHE_VERSION_KEY, data.version || '');
+        if (cachedVersion) {
+          versionText.textContent = `数据已更新至 ${data.version}`;
+          versionBadge.classList.add('show');
+        }
+      }
+      remoteData = data; renderCityList(); applyApkUrl();
+    } catch (err) {
+      console.warn('远程数据加载失败：', err);
+      if (cachedJson) { try { remoteData = JSON.parse(cachedJson); renderCityList(); applyApkUrl(); } catch (_) { cityListEl.innerHTML = '<div class="stored-empty">数据异常，请手动导入。</div>'; } }
+      else cityListEl.innerHTML = '<div class="stored-empty">无法获取城市列表，请手动导入。</div>';
+    }
+  }
+
+  function applyApkUrl() {
+    document.getElementById('btnGoApk').href = (remoteData && remoteData.apkUrl) || FALLBACK_APK_URL;
+  }
+  function getXunleiFolderUrl() { return (remoteData && remoteData.xunleiFolder) || FALLBACK_XUNLEI_FOLDER; }
+
+  async function renderCityList() {
+    if (!remoteData || !remoteData.cities) { cityListEl.innerHTML = '<div class="stored-empty">暂无城市数据。</div>'; return; }
+    const localFiles = await listStore(PMTILES_STORE);
+    const localSet = new Set(localFiles.map((f) => displayName(f)));
+    const filter = (cityFilterInput.value || '').trim().toLowerCase();
+
+    cityListEl.innerHTML = '';
+    let visible = 0;
+    remoteData.cities.forEach((city) => {
+      if (filter && !city.name.toLowerCase().includes(filter)) return;
+      visible++;
+      const el = buildCityCard(city, localSet);
+      cityListEl.appendChild(el);
+    });
+    if (visible === 0 && filter) {
+      cityListEl.innerHTML = '<div class="stored-empty">没有匹配的城市。</div>';
+    }
+  }
+
+  function buildCityCard(city, localSet) {
+    const fileName = city.basemap?.fileName || '';
+    const hasLocal = fileName && localSet.has(fileName);
+    const hasDistricts = Array.isArray(city.districts) && city.districts.length > 0;
+
+    const el = document.createElement('div');
+    el.className = 'city-card';
+    el.dataset.cityId = city.id;
+    el.innerHTML = `
+      <div class="city-header">
+        <div class="city-info">
+          <div class="city-name">${escapeHtml(city.name)}</div>
+          <div class="city-meta">${escapeHtml(fileName)} · ${city.basemap?.sizeMB || '?'} MB</div>
+        </div>
+        <span class="city-status ${hasLocal ? 'ready' : 'pending'}">${hasLocal ? '已下载' : '待下载'}</span>
+        <button class="expand-btn" title="展开详情">▼</button>
+      </div>
+      <div class="progress-bar"><div></div></div>
+      <div class="city-extra">
+        <div class="extra-row">
+          <span class="extra-label">底图</span>
+          <button class="mini-btn" data-action="load-basemap" ${hasLocal ? '' : 'disabled style="opacity:.5"'}>${hasLocal ? '加载' : '未下载'}</button>
+        </div>
+        ${city.subway ? `
+          <div class="extra-row">
+            <span class="extra-label">地铁线路</span>
+            <button class="mini-btn" data-action="load-subway-lines">加载</button>
+          </div>
+          <div class="extra-row">
+            <span class="extra-label">地铁出入口</span>
+            <button class="mini-btn" data-action="load-subway-entrances">加载</button>
+          </div>
+        ` : ''}
+        ${hasDistricts ? `
+          <div class="extra-row" style="margin-top:6px"><span class="extra-label" style="font-weight:500;color:var(--text)">分区图</span></div>
+          <div class="district-list"></div>
+        ` : ''}
+      </div>
+    `;
+
+    el.querySelector('.city-header').addEventListener('click', (e) => {
+      if (e.target.closest('.expand-btn')) return;
+      handleCityLoad(city, el);
+    });
+
+    const expandBtn = el.querySelector('.expand-btn');
+    const extra = el.querySelector('.city-extra');
+    expandBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = extra.classList.toggle('show');
+      expandBtn.classList.toggle('spin', isOpen);
+      if (isOpen && hasDistricts) renderDistricts(city, el, localSet);
+      updateSubwayButtonStates(el, city);
+    });
+
+    el.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const act = btn.dataset.action;
+        if (act === 'load-basemap' && hasLocal) await loadBasemap(safeName(fileName));
+        else if (act === 'load-subway-lines' && city.subway?.lines) await fetchAndCacheGeojson(city.subway.lines, 'lines');
+        else if (act === 'load-subway-entrances' && city.subway?.entrances) await fetchAndCacheGeojson(city.subway.entrances, 'entrances');
+      });
+    });
+
+    return el;
+  }
+
+  async function updateSubwayButtonStates(el, city) {
+    if (!city.subway) return;
+    const lineBtn = el.querySelector('[data-action="load-subway-lines"]');
+    const entBtn = el.querySelector('[data-action="load-subway-entrances"]');
+    if (lineBtn && city.subway.lines) {
+      const key = safeName(city.subway.lines.split('/').pop());
+      const cached = await getGeojson(key);
+      if (cached) {
+        lineBtn.textContent = '已缓存 · 加载';
+        lineBtn.classList.add('primary');
+        if (subwayData.lines && activeSubwayLineFile === key) lineBtn.textContent = '已加载';
+      }
+    }
+    if (entBtn && city.subway.entrances) {
+      const key = safeName(city.subway.entrances.split('/').pop());
+      const cached = await getGeojson(key);
+      if (cached) {
+        entBtn.textContent = '已缓存 · 加载';
+        entBtn.classList.add('primary');
+        if (subwayData.entrances && activeSubwayEntranceFile === key) entBtn.textContent = '已加载';
+      }
+    }
+  }
+
+  async function renderDistricts(city, cardEl, localSet) {
+    const container = cardEl.querySelector('.district-list');
+    if (!container) return;
+    container.innerHTML = '';
+    city.districts.forEach((d) => {
+      const isReady = localSet.has(d.fileName);
+      const row = document.createElement('div');
+      row.className = 'district-item';
+      row.dataset.districtId = d.id;
+      row.innerHTML = `
+        <div class="district-info">
+          <div>${escapeHtml(d.name)}</div>
+          <div class="district-meta">${escapeHtml(d.fileName)} · ${d.sizeMB || '?'} MB</div>
+        </div>
+        <span class="district-status ${isReady ? 'ready' : ''}">${isReady ? '已下载' : '待下载'}</span>
+      `;
+      row.onclick = (e) => { e.stopPropagation(); handleDistrictLoad(city, d, row); };
+      container.appendChild(row);
+    });
+  }
+
+  /* ========= 城市/分区下载 ========= */
+  async function handleCityLoad(city, cardEl) {
+    const fileName = city.basemap?.fileName;
+    if (!fileName) { setStatus('该城市未配置底图文件名', 'err'); return; }
+    const storedName = safeName(fileName);
+
+    const db = await getDb();
+    const src = new IndexedDBSource(db, storedName, PMTILES_STORE);
+    
+    // 如果本地已存在，直接加载并尝试加载地铁
+    if (await src.exists()) {
+      setCardState(cardEl, '加载中…', 'loading');
+      await loadBasemap(storedName);
+      setCardState(cardEl, '已加载', 'ready');
+      if (city.subway) {
+        if (city.subway.lines) await fetchAndCacheGeojson(city.subway.lines, 'lines');
+        if (city.subway.entrances) await fetchAndCacheGeojson(city.subway.entrances, 'entrances');
+      }
+      return;
+    }
+
+    if (!navigator.onLine) { showXunleiFallback(city.name, fileName, city.basemap?.sizeMB); return; }
+
+    const directUrl = city.basemap?.directUrl;
+    if (!directUrl) { showXunleiFallback(city.name, fileName, city.basemap?.sizeMB, '该城市未提供直链，请通过迅雷下载'); return; }
+
+    try {
+      setCardState(cardEl, '下载中 0%', 'downloading');
+      setCardProgress(cardEl, 0);
+      const blob = await downloadWithProgress(directUrl, (ratio) => {
+        setCardState(cardEl, `下载中 ${Math.round(ratio * 100)}%`, 'downloading');
+        setCardProgress(cardEl, ratio);
+      });
+      setCardState(cardEl, '保存中…', 'downloading');
+      await putPmtiles(storedName, blob);
+      await refreshPmtilesList();
+      setCardState(cardEl, '已下载', 'ready');
+      setCardProgress(cardEl, null);
+      await loadBasemap(storedName);
+      
+      // 只要城市加载成功，不管 WiFi 与否都尝试拉取地铁（因为代码里会查缓存，缓存没有再下载）
+      if (city.subway) {
+        if (city.subway.lines) await fetchAndCacheGeojson(city.subway.lines, 'lines');
+        if (city.subway.entrances) await fetchAndCacheGeojson(city.subway.entrances, 'entrances');
+      }
+    } catch (err) {
+      console.warn('直链下载失败：', err);
+      setCardState(cardEl, '下载失败', 'error');
+      setCardProgress(cardEl, null);
+      showXunleiFallback(city.name, fileName, city.basemap?.sizeMB, `在线下载失败：${err.message || err}`);
+    }
+  }
+
+  async function handleDistrictLoad(city, district, rowEl) {
+    const storedName = safeName(district.fileName);
+    const statusEl = rowEl.querySelector('.district-status');
+    const db = await getDb();
+    const src = new IndexedDBSource(db, storedName, PMTILES_STORE);
+
+    if (await src.exists()) {
+      statusEl.textContent = '加载中…'; statusEl.className = 'district-status downloading';
+      await loadBasemap(storedName);
+      statusEl.textContent = '已下载'; statusEl.className = 'district-status ready';
+      return;
+    }
+
+    if (!navigator.onLine) { showXunleiFallback(city.name + ' · ' + district.name, district.fileName, district.sizeMB); return; }
+    if (!district.directUrl) { showXunleiFallback(city.name + ' · ' + district.name, district.fileName, district.sizeMB, '该分区未提供直链，请通过迅雷下载'); return; }
+
+    try {
+      statusEl.textContent = '下载中…'; statusEl.className = 'district-status downloading';
+      const blob = await downloadWithProgress(district.directUrl, (ratio) => {
+        statusEl.textContent = `${Math.round(ratio * 100)}%`;
+      });
+      await putPmtiles(storedName, blob);
+      await refreshPmtilesList();
+      statusEl.textContent = '已下载'; statusEl.className = 'district-status ready';
+      await loadBasemap(storedName);
+    } catch (err) {
+      statusEl.textContent = '下载失败'; statusEl.className = 'district-status error';
+      showXunleiFallback(city.name + ' · ' + district.name, district.fileName, district.sizeMB, `在线下载失败：${err.message || err}`);
+    }
+  }
+
+  async function downloadWithProgress(url, onProgress) {
+    const resp = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const total = +resp.headers.get('Content-Length') || 0;
+    if (!resp.body) { const blob = await resp.blob(); onProgress(1); return blob; }
+    const reader = resp.body.getReader();
+    const chunks = [];
+    let received = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      if (total > 0) onProgress(received / total);
+    }
+    onProgress(1);
+    return new Blob(chunks, { type: 'application/octet-stream' });
+  }
+
+  function showXunleiFallback(name, fileName, sizeMB, reason) {
+    document.getElementById('dlTitle').textContent = `下载 ${name} 底图`;
+    document.getElementById('dlDesc').innerHTML = `
+      ${reason ? `<p style="color:#dc2626;font-size:12px;margin-bottom:8px">${escapeHtml(reason)}</p>` : ''}
+      <p>文件名：<code>${escapeHtml(fileName || '')}</code><br>大小约 <b>${sizeMB || '?'} MB</b></p>
+      <p>点击"前往迅雷下载"打开网盘文件夹，下载后回到 App 用「导入 .pmtiles 底图」手动载入。</p>
+    `;
+    document.getElementById('btnGoDownload').href = getXunleiFolderUrl();
+    document.getElementById('downloadModal').classList.add('show');
+  }
+
+  function setCardState(el, text, cls) {
+    const s = el.querySelector('.city-status');
+    if (!s) return;
+    s.textContent = text;
+    s.className = 'city-status ' + (cls || '');
+  }
+  function setCardProgress(el, ratio) {
+    const bar = el.querySelector('.progress-bar');
+    if (!bar) return;
+    const inner = bar.querySelector('div');
+    if (ratio == null) { bar.classList.remove('show'); inner.style.width = '0%'; }
+    else { bar.classList.add('show'); inner.style.width = Math.round(ratio * 100) + '%'; }
+  }
+
+  /* ========= 地铁 ========= */
+  async function fetchAndCacheGeojson(url, type) {
+    try {
+      const cacheKey = safeName(url.split('/').pop());
+      const existing = await getGeojson(cacheKey);
+      if (existing) { await loadSubwayFromDB(cacheKey, type); return; }
+      setStatus(`下载地铁${type === 'lines' ? '线路' : '出入口'}…`, 'loading');
+      const res = await fetch(url, { mode: 'cors', cache: 'default', referrerPolicy: 'no-referrer' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      JSON.parse(text);
+      await putGeojson(cacheKey, text);
+      await refreshSubwayList(type);
+      await loadSubwayFromDB(cacheKey, type);
+      setStatus(`地铁${type === 'lines' ? '线路' : '出入口'}已加载`, 'ok');
+    } catch (e) {
+      console.warn(`地铁${type}下载失败：`, e);
+      setStatus(`地铁${type === 'lines' ? '线路' : '出入口'}拉取失败（可手动导入）`, 'err');
+    }
+  }
+
+  /* ========= 底图加载 ========= */
+  let activePmtiles = null;
+  async function loadBasemap(filename) {
+    try {
+      setStatus(`正在加载 ${displayName(filename)}…`, 'loading');
+      const db = await getDb();
+      const src = new IndexedDBSource(db, filename, PMTILES_STORE);
+      if (!(await src.exists())) { setStatus(`未找到 ${displayName(filename)}`, 'err'); return; }
+      const pm = new PMTiles(src); protocol.add(pm);
+      map.setStyle(buildBasemapStyle(`pmtiles://${src.getKey()}`));
+      map.once('idle', async () => {
+        if (subwayData.lines) addSubwayLayers(subwayData.lines, 'lines');
+        if (subwayData.entrances) addSubwayLayers(subwayData.entrances, 'entrances');
+        try { const h = await pm.getHeader(); if (h && isFinite(h.minLon) && isFinite(h.maxLon)) map.fitBounds([[h.minLon, h.minLat], [h.maxLon, h.maxLat]], { padding: 40, duration: 600, maxZoom: 12 }); } catch (_) { }
+        activePmtiles = filename; highlightPmtiles(filename);
+        setStatus(`已加载底图：${displayName(filename)}`, 'ok');
+        if (activeTab === 'nearby') renderNearbyList();
+      });
+    } catch (e) { setStatus(`加载失败：${e.message || e}`, 'err'); }
+  }
+
+  async function importPmtiles(file) {
+    if (!file) return;
+    if (!/\.pmtiles$/i.test(file.name)) { setStatus('请选择 .pmtiles 文件', 'err'); return; }
+    const n = safeName(file.name);
+    try { setStatus(`正在导入 ${file.name}…`, 'loading'); await putPmtiles(n, file); await refreshPmtilesList(); await loadBasemap(n); }
+    catch (e) { setStatus(`导入失败：${e.message || e}`, 'err'); }
+  }
+
+  function highlightPmtiles(n) { pmtilesListEl.querySelectorAll('.stored-item').forEach((el) => el.style.background = el.dataset.name === n ? '#eff6ff' : '#f9fafb'); }
+
+  async function refreshPmtilesList() {
+    const names = (await listStore(PMTILES_STORE)).sort(); pmtilesListEl.innerHTML = '';
+    if (!names.length) { pmtilesListEl.innerHTML = '<div class="stored-empty">暂无。导入后自动保存。</div>'; return; }
+    names.forEach((n) => {
+      const el = document.createElement('div'); el.className = 'stored-item'; el.dataset.name = n;
+      el.innerHTML = `<span class="name" title="${displayName(n)}">${displayName(n)}</span><button class="del" title="删除">✕</button>`;
+      el.querySelector('.name').onclick = () => loadBasemap(n);
+      el.querySelector('.del').onclick = async (e) => { e.stopPropagation(); await delStore(PMTILES_STORE, n); await refreshPmtilesList(); setStatus(`已删除 ${displayName(n)}`); if (remoteData) renderCityList(); };
+      pmtilesListEl.appendChild(el);
+    });
+    if (activePmtiles) highlightPmtiles(activePmtiles);
+  }
+
+  /* ========= 地铁数据管理 ========= */
+  let activeSubwayLineFile = null, activeSubwayEntranceFile = null;
+
+  async function loadSubwayFromDB(filename, type) {
+    try {
+      const txt = await getGeojson(filename);
+      if (!txt) { setStatus(`未找到 ${displayName(filename)}`, 'err'); return; }
+      const data = JSON.parse(txt);
+      if (type === 'lines') { subwayData.lines = data; activeSubwayLineFile = filename; }
+      else { subwayData.entrances = data; activeSubwayEntranceFile = filename; }
+      if (map.isStyleLoaded()) addSubwayLayers(data, type);
+      highlightSubwayFile(filename, type);
+      if (remoteData) renderCityList();
+    } catch (e) { setStatus(`加载失败：${e.message || e}`, 'err'); }
+  }
+
+  async function importSubwayFile(file, type) {
+    if (!file) return;
+    if (!/\.(geojson|json)$/i.test(file.name)) { setStatus('请选择 .geojson 文件', 'err'); return; }
+    const n = safeName(file.name);
+    try { const t = await file.text(); JSON.parse(t); await putGeojson(n, t); await refreshSubwayList(type); await loadSubwayFromDB(n, type); }
+    catch (e) { setStatus(`导入失败：${e.message || e}`, 'err'); }
+  }
+
+  function highlightSubwayFile(filename, type) {
+    const el = type === 'lines' ? subwayLineListEl : subwayEntranceListEl;
+    el.querySelectorAll('.stored-item').forEach((i) => { i.style.background = i.dataset.name === filename ? '#eff6ff' : '#f9fafb'; });
+  }
+
+  async function refreshSubwayList(type) {
+    const listEl = type === 'lines' ? subwayLineListEl : subwayEntranceListEl;
+    const all = (await listStore(GEOJSON_STORE)).sort();
+    
+    const filtered = all.filter((n) => {
+      const lower = displayName(n).toLowerCase();
+      if (type === 'lines') {
+        return lower.includes('subway') && !lower.includes('entrance');
+      } else {
+        return lower.includes('entrance');
+      }
+    });
+
+    listEl.innerHTML = '';
+    if (!filtered.length) { listEl.innerHTML = `<div class="stored-empty">暂无。导入后叠加显示。</div>`; return; }
+    
+    filtered.forEach((n) => {
+      const el = document.createElement('div'); el.className = 'stored-item'; el.dataset.name = n;
+      el.innerHTML = `<span class="name" title="${displayName(n)}">${displayName(n)}</span><button class="eye ${subwayVisible ? 'active' : ''}" title="显隐">👁</button><button class="del" title="删除">✕</button>`;
+      
+      el.querySelector('.name').onclick = () => loadSubwayFromDB(n, type);
+      el.querySelector('.eye').onclick = (e) => { e.stopPropagation(); setSubwayVisibility(!subwayVisible); e.target.classList.toggle('active', subwayVisible); };
+      
+      el.querySelector('.del').onclick = async (e) => {
+        e.stopPropagation(); await delStore(GEOJSON_STORE, n);
+        if (type === 'lines' && activeSubwayLineFile === n) { subwayData.lines = null; activeSubwayLineFile = null; ['subway-lines', 'subway-line-labels'].forEach((id) => { if (map.getLayer(id)) map.removeLayer(id); }); if (map.getSource('subway-lines')) map.removeSource('subway-lines'); }
+        if (type === 'entrances' && activeSubwayEntranceFile === n) { subwayData.entrances = null; activeSubwayEntranceFile = null; ['subway-entrance-points', 'subway-entrance-labels'].forEach((id) => { if (map.getLayer(id)) map.removeLayer(id); }); if (map.getSource('subway-entrances')) map.removeSource('subway-entrances'); }
+        await refreshSubwayList(type); setStatus(`已删除 ${displayName(n)}`);
+        if (remoteData) renderCityList();
+      };
+      listEl.appendChild(el);
+    });
+  }
+
+  /* ========= 事件 ========= */
+  document.getElementById('pmtilesInput').onchange = (e) => { importPmtiles(e.target.files[0]); e.target.value = ''; };
+  document.getElementById('subwayLineInput').onchange = (e) => { importSubwayFile(e.target.files[0], 'lines'); e.target.value = ''; };
+  document.getElementById('subwayEntranceInput').onchange = (e) => { importSubwayFile(e.target.files[0], 'entrances'); e.target.value = ''; };
+
+  document.getElementById('btnApk').onclick = () => document.getElementById('apkModal').classList.add('show');
+  document.getElementById('btnCancelApk').onclick = () => document.getElementById('apkModal').classList.remove('show');
+  document.getElementById('btnGoApk').onclick = () => document.getElementById('apkModal').classList.remove('show');
+
+  const downloadModal = document.getElementById('downloadModal');
+  document.getElementById('btnCancelDownload').onclick = () => downloadModal.classList.remove('show');
+  document.getElementById('btnGoDownload').onclick = () => downloadModal.classList.remove('show');
+
+  document.getElementById('btnRefresh').onclick = async () => {
+    versionBadge.classList.remove('show');
+    await loadRemoteData(true);
+    setStatus('数据已刷新', 'ok');
+  };
+
+  cityFilterInput.addEventListener('input', () => { if (remoteData) renderCityList(); });
+
+  window.addEventListener('offline', () => { switchGlyphs(LOCAL_GLYPHS, '网络断开'); updateNetBadge(); });
+  window.addEventListener('online', () => { updateNetBadge(); setTimeout(async () => { if (await probeFontCDN()) switchGlyphs(ONLINE_GLYPHS, '网络恢复'); }, 1500); });
+
+  if (navigator.connection && navigator.connection.addEventListener) {
+    navigator.connection.addEventListener('change', updateNetBadge);
+  }
+
+  /* ========= 启动 ========= */
+  async function tryLoadDefaultBasemap() {
+    try {
+      const head = await fetch(DEFAULT_PMTILES_URL, { method: 'HEAD', referrerPolicy: 'no-referrer' }); if (!head.ok) return false;
+      setStatus('正在加载默认底图…', 'loading');
+      const resp = await fetch(DEFAULT_PMTILES_URL, { referrerPolicy: 'no-referrer' }); if (!resp.ok) return false;
+      const blob = await resp.blob(); const n = safeName(DEFAULT_PMTILES_URL.split('/').pop());
+      await putPmtiles(n, blob); await refreshPmtilesList(); await loadBasemap(n);
+      return true;
+    } catch (err) { return false; }
+  }
+
+  (async function boot() {
+    try {
+      updateNetBadge();
+      const online = await probeFontCDN();
+      activeGlyphs = online ? ONLINE_GLYPHS : LOCAL_GLYPHS;
+
+      await getDb();
+      await refreshPmtilesList();
+      await refreshSubwayList('lines');
+      await refreshSubwayList('entrances');
+      renderSavedRoutes();
+
+      await loadRemoteData();
+
+      // 尝试默认底图，如果没有，等待定位成功后自动加载
+      const pmNames = await listStore(PMTILES_STORE);
+      if (pmNames.length > 0) { await loadBasemap(pmNames.sort()[0]); }
+      else {
+        const ok = await tryLoadDefaultBasemap();
+        if (!ok) setStatus('等待定位以自动匹配加载...');
+      }
+
+      // 页面初始化完成后，自动请求定位
+      setTimeout(() => { startAutoLocate(); }, 1000);
+
+    } catch (err) {
+      console.error(err);
+      setStatus(`初始化失败：${err.message || err}`, 'err');
+    }
+  })();
+</script>
+</body>
+</html>

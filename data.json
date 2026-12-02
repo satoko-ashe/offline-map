@@ -1,0 +1,25 @@
+{
+  "version": "2026-12-04",
+  "apkUrl": "https://pan.xunlei.com/s/VP7ru000sC-Fj-KVZActKATqA1?pwd=6rpz#",
+  "xunleiFolder": "https://pan.xunlei.com/s/VP7rLOV6zLu-DeH6C_tQfvUVA1?pwd=k4fd#",
+  "cities": [
+    {
+      "id": "guangzhou",
+      "name": "广州",
+      "center": [113.3, 23.1],
+      "basemap": {
+        "fileName": "guangzhou.pmtiles",
+        "sizeMB": 45,
+        "directUrl": "https://file.uhsea.com/2612/a26747f5223fd1c72757ee608a6ead37O2.pmtiles"
+      },
+      "districts": [
+        { "id": "tianhe", "name": "天河区", "fileName": "guangzhou_tianhe.pmtiles", "sizeMB": 5, "directUrl": "" },
+        { "id": "panyu",  "name": "番禺区", "fileName": "guangzhou_panyu.pmtiles",  "sizeMB": 8, "directUrl": "" }
+      ],
+      "subway": {
+        "lines": "https://file.uhsea.com/2612/25835c0849b981383cda80c85b4b62eb7S.geojson",
+        "entrances": "https://file.uhsea.com/2612/15da496cff553a5f23bcc80c05b27ef8AE.geojson"
+      }
+    }
+  ]
+}
