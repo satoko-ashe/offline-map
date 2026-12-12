@@ -1,0 +1,297 @@
+{
+ "version": "2026.12.13.3",
+ "updated": "2026-12-13",
+ "schema": 1,
+ "desc": "离线地图 城市数据清单。新增城市/线路只要改这个文件 + 传对应 geojson，客户端刷新清单就能拉到，不用重新打包 APK。",
+ "cities": [
+  {
+   "id": "gz",
+   "name": "广州",
+   "bbox": [
+    113.05,
+    22.9,
+    113.55,
+    23.35
+   ],
+   "center": [
+    113.2644,
+    23.1291
+   ],
+   "files": {
+    "metro": "metro/gz-metro.geojson",
+    "entrances": "metro/gz-entrances.geojson",
+    "bus": "metro/gz-busstops.geojson"
+   },
+   "bytes": {
+    "metro": 246132,
+    "entrances": 214770,
+    "bus": 1801279
+   },
+   "note": "地铁线路/站点、出入口、公交站点"
+  },
+  {
+   "id": "sz",
+   "name": "深圳",
+   "bbox": [
+    113.8,
+    22.45,
+    114.35,
+    22.8
+   ],
+   "center": [
+    114.0579,
+    22.5431
+   ],
+   "files": {
+    "metro": "metro/sz-metro.geojson",
+    "entrances": "metro/sz-entrances.geojson",
+    "bus": "metro/sz-busstops.geojson"
+   },
+   "bytes": {
+    "metro": 379477,
+    "entrances": 258440,
+    "bus": 1506359
+   },
+   "note": "地铁线路/站点、出入口、公交站点"
+  },
+  {
+   "id": "cq",
+   "name": "重庆",
+   "bbox": [
+    106.3,
+    29.3,
+    106.75,
+    29.75
+   ],
+   "center": [
+    106.5516,
+    29.563
+   ],
+   "files": {
+    "metro": "metro/cq-metro.geojson",
+    "entrances": "metro/cq-entrances.geojson",
+    "bus": "metro/cq-busstops.geojson"
+   },
+   "bytes": {
+    "metro": 156842,
+    "entrances": 44686,
+    "bus": 118251
+   },
+   "note": "地铁线路/站点、出入口、公交站点"
+  },
+  {
+   "id": "cd",
+   "name": "成都",
+   "bbox": [
+    103.9,
+    30.45,
+    104.3,
+    30.85
+   ],
+   "center": [
+    104.0665,
+    30.5723
+   ],
+   "files": {
+    "metro": "metro/cd-metro.geojson",
+    "entrances": "metro/cd-entrances.geojson",
+    "bus": "metro/cd-busstops.geojson"
+   },
+   "bytes": {
+    "metro": 179752,
+    "entrances": 113056,
+    "bus": 162100
+   },
+   "note": "地铁线路/站点、出入口、公交站点"
+  },
+  {
+   "id": "bangkok",
+   "name": "曼谷",
+   "bbox": [
+    100.3,
+    13.5,
+    100.95,
+    14.05
+   ],
+   "center": [
+    100.5331,
+    13.7455
+   ],
+   "files": {
+    "transit": "transit/bangkok-transit.geojson.gz"
+   },
+   "note": "636 条公交 + 19 条轨道 + 15 条渡轮，按真实停靠顺序（可算换乘、可报方向）"
+  }
+ ],
+ "maps": [
+  {
+   "id": "gz",
+   "name": "广州",
+   "bbox": [
+    113.05,
+    22.9,
+    113.55,
+    23.35
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/96c919af12a725a6eae6d669ac8bbe55IW.pmtiles",
+   "bytes": 23655739,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "sz",
+   "name": "深圳",
+   "bbox": [
+    113.8,
+    22.45,
+    114.35,
+    22.8
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/9ebf2f4b75c75a2198e090462fcf0c3a98.pmtiles",
+   "bytes": 30952210,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "cq",
+   "name": "重庆",
+   "bbox": [
+    106.3,
+    29.3,
+    106.75,
+    29.75
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/77d8ed801837a2c1d56b2231be298b40TZ.pmtiles",
+   "bytes": 15381801,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "cd",
+   "name": "成都",
+   "bbox": [
+    103.9,
+    30.45,
+    104.3,
+    30.85
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/b60d0bb511dffb31ed20a75a19a5db00YX.pmtiles",
+   "bytes": 16862547,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "chaozhou",
+   "name": "潮州",
+   "bbox": [
+    116.4,
+    23.45,
+    117.05,
+    23.95
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/c714b7aa4ce5676219336163ae8533213I.pmtiles",
+   "bytes": 10249152,
+   "maxzoom": 15,
+   "note": "湘桥·枫溪·潮安·饶平南部"
+  },
+  {
+   "id": "shantou",
+   "name": "汕头",
+   "bbox": [
+    116.45,
+    23.1,
+    117.15,
+    23.6
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/33cee0ccbb523a28f882822e99c42b9dVO.pmtiles",
+   "bytes": 8551811,
+   "maxzoom": 15,
+   "note": "金平·龙湖·濠江·潮阳·澄海·南澳岛"
+  },
+  {
+   "id": "bangkok",
+   "name": "曼谷",
+   "bbox": [
+    100.3,
+    13.5,
+    100.95,
+    14.05
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/c86e2befe9e43e24e3b83d98299385b17J.pmtiles",
+   "bytes": 47902712,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "chiangmai",
+   "name": "清迈",
+   "bbox": [
+    98.85,
+    18.65,
+    99.15,
+    18.95
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/0297c1a20fdbf1ba80d581e7124a54938M.pmtiles",
+   "bytes": 11199479,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "hk",
+   "name": "香港",
+   "bbox": [
+    113.82,
+    22.14,
+    114.45,
+    22.57
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/5d93bbe17faf1addb516365977b8efceHI.pmtiles",
+   "bytes": 37556383,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "macau",
+   "name": "澳门",
+   "bbox": [
+    113.52,
+    22.1,
+    113.62,
+    22.23
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/73025f3de13917f29103f775288957abH0.pmtiles",
+   "bytes": 4847027,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "pattaya",
+   "name": "芭提雅",
+   "bbox": [
+    100.83,
+    12.85,
+    101.02,
+    13.05
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/06a95f584e09efd72f260eb66ad1e15aNA.pmtiles",
+   "bytes": 3462575,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  },
+  {
+   "id": "sanya",
+   "name": "三亚",
+   "bbox": [
+    109.28,
+    18.13,
+    109.78,
+    18.45
+   ],
+   "pmtiles": "https://file.uhsea.com/2612/92db76b7acf66dd013889360747fd519Y7.pmtiles",
+   "bytes": 4248354,
+   "maxzoom": 15,
+   "note": "Range 206 可用；无 ACAO：APK 走内置代理，网页版需填 CORS 代理前缀"
+  }
+ ],
+ "mapsNote": "12 城底图均为 uhsea 直链，全部实测 Range 206 + PMTiles v3 头正常，但服务器不发 ACAO：APK 走内置代理可直接读；网页版需在「底图」面板填 CORS 代理前缀，或下载同名 .pmtiles 本地导入（百度网盘兜底）。直链随时可能失效。"
+}

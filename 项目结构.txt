@@ -1,0 +1,20 @@
+offline-map/                      ← 仓库根，Pages 从这里发布
+├── catalog.json              8K   ★必需：统一清单（城市 + 文件路径 + version）
+├── version.json              4K   ★必需：APK 版本检查（version / versionCode）
+├── README-部署.txt           4K   可选：给人看的说明
+├── metro/                         ← 地铁类数据，一个城市三个文件
+│   ├── index.json            4K   可选：老版本兼容用，新版只读 catalog.json
+│   ├── gz-metro.geojson     244K  广州：线路+站点
+│   ├── gz-entrances.geojson 212K  广州：出入口
+│   ├── gz-busstops.geojson  1.8M  广州：公交站
+│   ├── sz-metro.geojson     372K  深圳
+│   ├── sz-entrances.geojson 256K
+│   ├── sz-busstops.geojson  1.5M
+│   ├── cq-metro.geojson     156K  重庆
+│   ├── cq-entrances.geojson  44K
+│   ├── cq-busstops.geojson  116K
+│   ├── cd-metro.geojson     176K  成都
+│   ├── cd-entrances.geojson 112K
+│   └── cd-busstops.geojson  160K
+└── transit/                       ← 带站序的线路（能算换乘、报方向）
+    └── bangkok-transit.geojson.gz  3.7M  曼谷：636 公交 + 19 轨道 + 15 渡轮

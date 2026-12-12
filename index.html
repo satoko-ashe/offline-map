@@ -234,11 +234,21 @@
       </div>
 
       <div class="sec">
+        <p class="lbl">城市底图（读 catalog.json 的 maps，点一下直接加载）</p>
+        <div class="chips" id="mapLinks"><span class="hint">读清单中…</span></div>
+        <p class="hint">这些是直链，服务器不带跨域头，所以要在下面填 CORS 代理前缀才能拉；拉不到就点提示里的网盘链接下同名 .pmtiles 手动导入。</p>
+      </div>
+
+      <div class="sec">
         <p class="lbl">PMTiles 地址（按视野用 HTTP Range 取字节，服务器必须允许跨域）</p>
         <div class="row">
           <input id="pmUrl" type="url" placeholder="https://你的域名/xxx.pmtiles" />
           <button class="btn primary" id="btnLoadUrl">加载</button>
         </div>
+        <div class="row" style="margin-top:6px">
+          <input id="pmProxy" type="url" placeholder="CORS 代理前缀（可留空）https://xxx.workers.dev/?url=" />
+        </div>
+        <p class="hint">对方服务器不带 Access-Control-Allow-Origin 时，浏览器直连一定被拦（跟 Range 无关）。填一个自己部署的 CORS 代理前缀可绕过；APK 自带代理，不用填。</p>
         <p class="hint">要注意：官方日构建 build.protomaps.com 没有返回 Access-Control-Allow-Origin，从网页直接读会被浏览器拦下（就是你看到的那条 CORS 报错）。用自己的对象存储并开启 CORS，或放到能加响应头的托管上即可。</p>
       </div>
 
@@ -532,6 +542,51 @@ async function probe(url){
   if (magic !== 'PMTiles') throw new Error('不是 PMTiles（可能 404 返回了网页）');
   return true;
 }
+function proxyPref(){ return ($('pmProxy') && $('pmProxy').value.trim()) || localStorage.getItem('omap.pmProxy') || ''; }
+function withProxy(u){ const pre = proxyPref(); return (pre && /^https?:/i.test(u)) ? pre + encodeURIComponent(u) : u; }
+const PAN_URL_WEB = 'https://pan.baidu.com/s/1tJNaeuA9jTLO1QNWzIxJtg?pwd=2026';
+function renderMapLinks(){
+  const box = $('mapLinks');
+  if (!box) return;
+  const list = (metroIndex && metroIndex.maps) || [];
+  box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<span class="hint">清单里没有 maps 条目（catalog.json 的 maps 数组）</span>'; return; }
+  list.forEach((m) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = m.name + (m.bytes ? ' · ' + Math.round(m.bytes / 1048576) + 'MB' : '');
+    b.title = m.note || '';
+    b.onclick = () => loadCityBasemap(m);
+    box.appendChild(b);
+  });
+}
+async function loadCityBasemap(m){
+  if (!m || !m.pmtiles) return;
+  const direct = m.pmtiles;
+  const url = withProxy(direct);
+  setDot('load');
+  setStatus('正在探测「' + m.name + '」底图' + (proxyPref() ? '（走代理）' : '（直连）') + '…', 'info');
+  try {
+    await probe(url);
+    addBasemap(url, m.name + ' 街道底图' + (proxyPref() ? ' · 代理' : ''));
+    setDot('ok');
+    setStatus(m.name + ' 街道底图已加载：' + Math.round((m.bytes || 0) / 1048576) + 'MB，按视野取字节', 'ok');
+    if (m.status) setStatus(m.name + ' 已加载，但清单标注：' + m.status, 'err');
+  } catch (e) {
+    setDot('err');
+    const msg = String(e.message || e);
+    setStatus(m.name + ' 底图拉不到：' + (/Failed to fetch|NetworkError/i.test(msg) ? '对方没开跨域（需填 CORS 代理前缀）' : msg), 'err');
+    openSheet('「' + m.name + '」底图没拉下来', [
+      (/Failed to fetch|NetworkError/i.test(msg) ? '这是因为直链服务器没有返回 <b>Access-Control-Allow-Origin</b>，浏览器必拦。<br>' : '') +
+      '两个办法：<br>① 在上面填一个 CORS 代理前缀（自己的 Cloudflare Worker），再点一次；<br>' +
+      '② 去百度网盘下 <b>' + esc(m.id) + '-urban.pmtiles</b>，用「导入本地 PMTiles」打开。<br>' +
+      '提取码 2026。'
+    ].join(''), [
+      { label: '打开百度网盘', primary: true, onClick: () => window.open(PAN_URL_WEB, '_blank') },
+      { label: '知道了', onClick: () => {} }
+    ]);
+  }
+}
 async function loadLatest(){
   setDot('load'); setStatus('正在探测官方日构建…', 'info');
   for (let i = 0; i < 5; i++) {
@@ -546,8 +601,11 @@ async function loadLatest(){
   setDot('err');
   setStatus('官方日构建不发跨域头，浏览器会拦；换「矢量街道」或自建带 CORS 的源', 'err');
 }
-async function loadUrl(url){
-  if (!url) return openSheet();
+async function loadUrl(rawUrl){
+  if (!rawUrl) return openSheet();
+  const pre = ($('pmProxy') && $('pmProxy').value.trim()) || localStorage.getItem('omap.pmProxy') || '';
+  const url = (pre && /^https?:/i.test(rawUrl)) ? pre + encodeURIComponent(rawUrl) : rawUrl;
+  if (pre) localStorage.setItem('omap.pmProxy', pre);
   setDot('load'); setStatus('正在探测 ' + url.slice(0, 60) + '…', 'info');
   try {
     await probe(url);
@@ -739,6 +797,15 @@ async function getGzJsonCached(url){
   return { data, cached: false };
 }
 function normBase(b){ return b.endsWith('/') ? b : b + '/'; }
+// 清单本身必须取最新（版本号可能变），只把它写进缓存供离线用，不做 cache-first
+async function getJsonFresh(url){
+  const res = await fetch(url + (url.indexOf('?') < 0 ? '?t=' : '&t=') + Date.now(), { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const text = await res.text();
+  const data = JSON.parse(text);
+  try { const c = await caches.open('omap-data-v1'); await c.put(url, new Response(text, { headers: { 'content-type': 'application/json' } })); } catch (e) {}
+  return { data, cached: false };
+}
 // 清单里的路径可以是相对的（metro/xxx.geojson），也可以是完整网址
 function dataUrl(f){ if (!f) return ''; return /^https?:/i.test(f) ? f : normBase(metroDataBase) + f.replace(/^\.?\//, ''); }
 async function getFeatureCached(f){ return /\.gz$/i.test(f) ? getGzJsonCached(dataUrl(f)) : getJsonCached(dataUrl(f)); }
@@ -748,7 +815,7 @@ async function loadMetroIndex(){
   let data = null, viaCatalog = false;
   // 1) 优先读统一清单 catalog.json（带版本号，增城只改它，不用重打包）
   for (const [pre, file] of [[root, 'catalog.json'], [root, 'index.json'], [root, 'metro/index.json']]) {
-    try { data = (await getJsonCached(pre + file)).data; viaCatalog = /catalog/.test(file); metroDataBase = pre; break; } catch (e) {}
+    try { data = (await getJsonFresh(pre + file)).data; viaCatalog = /catalog/.test(file); metroDataBase = pre; break; } catch (e) {}
   }
   if (!data) {
     setStatus('数据清单读不到（确认目录下有 catalog.json，且允许跨域）', 'err');
@@ -762,6 +829,7 @@ async function loadMetroIndex(){
   const changed = ver && last && String(ver) !== String(last);
   setStatus((changed ? '清单已更新到 ' + ver + '：' : '数据清单已就绪（' + (viaCatalog ? 'catalog.json' : 'index.json') + (ver ? ' v' + ver : '') + '）：') + names, changed ? 'ok' : 'ok');
   renderCityChips();
+  try { renderMapLinks(); } catch (e) { console.warn('mapLinks', e); }
   const c = cityAt(map.getCenter());
   if (autoCity && c) loadCity(c.id);
   return data;
@@ -1896,6 +1964,7 @@ document.querySelectorAll('.tab').forEach((b) => {
 function openSheet(){ $('sheet').classList.remove('collapsed'); }
 
 $('btnLoadUrl').addEventListener('click', () => loadUrl($('pmUrl').value.trim()));
+if ($('pmProxy')) $('pmProxy').value = localStorage.getItem('omap.pmProxy') || '';
 $('btnLoadGeo').addEventListener('click', () => loadGeoUrl($('geoUrl').value.trim()));
 document.querySelectorAll('[data-preset]').forEach((b) => {
   b.addEventListener('click', () => {

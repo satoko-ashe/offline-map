@@ -1,0 +1,31 @@
+新城市「带顺序的公交/地铁线路」数据（曼谷）
+=========================================
+
+文件：bangkok-transit.geojson.gz（解压后约 16 MB，gz 3.7 MB）
+
+内容（源自 OpenStreetMap 的 route relation，成员顺序即实际停靠顺序）：
+  metro_line   19 条   BTS / MRT / 机场快线 / BRT 等轨道线
+  bus_line    636 条   曼谷公交线路（含站序、起终点）
+  ferry_line   15 条   湄南河渡轮
+  站点 Point    约 4700 个（公交站/码头/轨道站）
+
+字段说明：
+  properties.kind        metro_line / bus_line / ferry_line / 站点类型
+  properties.name        线路名（优先中文，其次英文）
+  properties.ref         线路编号（如 2-34、26、BTS 苏坤逸线）
+  properties.colour      官方线路色（有则填）
+  properties.from/to     起点站 / 终点站
+  properties.stops[]     按顺序的站点数组：{name, ll:[经度,纬度]}
+  geometry               线路走线（LineString），站点为 Point
+
+怎么用（网页版）：
+  图层 → 手工导入线路数据 → 填本地或 https 地址（.geojson 或 .geojson.gz 都支持）→ 加载
+  然后在「路线」里选「公交/地铁」，输入起终点，就会按“坐几站、往哪个方向、在哪换乘”给方案；
+  有多条线路可走时会并排列出，推荐的最短用时方案默认选中。
+
+注意：
+  · 三亚（海南）在 OSM 里几乎没有公交线路关系（整省只有 6 条），所以三亚只能给街道底图，
+    没法做离线公交换乘，这不是我不做，是数据源本身没有。
+  · 香港、澳门、清迈、芭提雅：可访问的数据源里拿不到 PBF 抽取（Geofabrik 被墙、Overpass 三个镜像
+    都封了/挂了），所以这次只给了它们的街道底图；地铁/公交线路需要等数据源恢复或你提供 PBF。
+  · 数据版权 © OpenStreetMap contributors（ODbL），可自由使用，转载保留署名。
