@@ -1136,6 +1136,13 @@ function renderNearby(){
     });
     cats.parentElement.insertBefore(scope, cats.nextSibling);
   }
+  if (!candidateLayers().length) {
+    box.innerHTML = '<div class="hint">底图还没起来（在线矢量没加载成功），周边没法从瓦片里读地点。'
+      + '<br><button class="btn primary" id="btnNearRetry" style="margin-top:8px">重新加载底图</button></div>';
+    const b = $('btnNearRetry');
+    if (b) b.onclick = () => { loadVectorStyle(BASE_VECTOR, '矢量街道'); setTimeout(renderNearby, 4000); };
+    return;
+  }
   let list = collectNearby().slice(0, 80);
   let fallbackNote = '';
   if (!list.length && nearCat === 'toilet') {
