@@ -12,9 +12,9 @@
     --card:rgba(255,255,255,.92);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:#f6f4ff;overflow:hidden}
+  html,body{margin:0;height:100%;position:fixed;width:100%;overscroll-behavior:none;touch-action:manipulation;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:#f6f4ff;overflow:hidden}
   #map{position:fixed;inset:0}
-  .topbar{position:absolute;z-index:20;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:none}
+  .topbar{position:fixed;z-index:30;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:none}
   .pill{pointer-events:auto;background:var(--card);backdrop-filter:blur(12px);border-radius:16px;box-shadow:0 6px 20px rgba(83,63,160,.14);padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
   .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(18,163,122,.16)}
   .dot.load{background:var(--warn);box-shadow:0 0 0 3px rgba(224,123,31,.16)}
@@ -36,7 +36,7 @@
   .nb .em{font-size:17px}
   .nb .nm{font-size:13px;font-weight:600}
   .nb .ds{font-size:11.5px;color:var(--sub);margin-top:2px}
-  .searchwrap{position:absolute;z-index:19;left:10px;width:min(70vw,380px);max-width:calc(100vw - 120px);top:calc(58px + env(safe-area-inset-top));pointer-events:auto}
+  .searchwrap{position:fixed;z-index:29;left:10px;width:min(70vw,380px);max-width:calc(100vw - 120px);top:calc(58px + env(safe-area-inset-top));pointer-events:auto}
   .searchbox{position:relative;display:flex;gap:8px;background:var(--card);backdrop-filter:blur(12px);border-radius:16px;box-shadow:0 6px 20px rgba(83,63,160,.14);padding:6px 6px 6px 12px;align-items:center}
   .searchbox input{flex:1;border:0;background:transparent;font-size:14px;color:var(--ink);outline:none;min-width:0}
   .searchbox button{border:0;border-radius:12px;padding:9px 14px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-size:13px;font-weight:600}
@@ -48,14 +48,23 @@
   .sugg .it .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sugg .it .d{margin-left:auto;color:#8b88a6;font-size:11.5px;flex:none}
 
-  .sheet{position:absolute;z-index:18;left:0;right:0;bottom:0;background:var(--card);backdrop-filter:blur(16px);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(70,52,140,.16);transition:transform .26s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
+  .sheet{position:fixed;z-index:26;left:0;right:0;bottom:0;background:var(--card);backdrop-filter:blur(16px);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(70,52,140,.16);transition:transform .26s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
   .sheet.collapsed{transform:translateY(calc(100% - 58px))}
   .grip{height:22px;display:grid;place-items:center;cursor:pointer}
   .grip i{width:44px;height:4px;border-radius:3px;background:#d9d5ee;display:block}
   .tabs{display:flex;gap:6px;padding:0 12px 8px}
   .tab{flex:1;border:0;background:transparent;color:var(--sub);font-size:14px;font-weight:600;padding:8px 0;border-radius:12px}
   .tab.on{color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2))}
-  .body{padding:2px 14px 16px;max-height:58vh;overflow-y:auto}
+  .body{padding:2px 14px 16px;max-height:58vh;overflow-y:auto;overscroll-behavior:contain}
+  @media (max-width:520px){
+    body.sheetOpen #btnCompass, body.sheetOpen #btnDl{display:none}
+    body.sheetOpen .searchwrap{opacity:0;pointer-events:none;transition:opacity .18s}
+  }
+  .tipitem{display:flex;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:7px;font-size:12.5px;line-height:1.5}
+  .tipitem .t{color:var(--sub);font-size:11px;flex:none;padding-top:1px}
+  .tipitem .m{flex:1;min-width:0;word-break:break-word}
+  .tipitem.err{border-color:#f6c9d3;background:#fff7f9}
+  .tipitem.ok{border-color:#c9ecd9;background:#f5fdf9}
   .sec{margin:8px 0 14px}
   .lbl{font-size:12px;color:var(--sub);margin:0 0 6px;font-weight:600;letter-spacing:.3px}
   .row{display:flex;gap:8px;align-items:center}
@@ -71,6 +80,11 @@
   .card{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;margin-bottom:9px}
   .card .h{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
   .card .m{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.5}
+  .routecmp{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:25;width:76px;text-align:center;pointer-events:none}
+  .rc-dial{position:relative;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 6px 18px rgba(70,52,140,.22),inset 0 0 0 3px #fff;display:grid;place-items:center;backdrop-filter:blur(8px)}
+  .rc-n{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#e2506a}
+  .rc-arrow{font-size:22px;color:#ff3b2f;line-height:1;transition:transform .15s linear;text-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .rc-deg{margin-top:4px;font-size:11px;font-weight:700;color:#4b3f7a;background:rgba(255,255,255,.9);border-radius:999px;padding:1px 6px;display:inline-block}
   .compass-mask{position:absolute;inset:0;z-index:60;background:rgba(30,20,60,.28);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
   .compass-mask.show{display:flex}
   .compass-box{width:min(92vw,420px);background:#fff;border-radius:24px;box-shadow:0 24px 60px rgba(40,20,90,.30);padding:16px 16px 12px;text-align:center}
@@ -158,6 +172,11 @@
 
 <div class="status" id="status"></div>
 
+<div class="routecmp" id="routeCmp" hidden>
+  <div class="rc-dial"><div class="rc-n">N</div><div class="rc-arrow" id="rcArrow">▲</div></div>
+  <div class="rc-deg" id="rcDeg">--°</div>
+</div>
+
 <div class="compass-mask" id="compassMask">
   <div class="compass-box">
     <div class="compass-deg" id="compassDeg">--°</div>
@@ -218,8 +237,18 @@
     <button class="tab" data-tab="layer">图层</button>
     <button class="tab" data-tab="near">周边</button>
     <button class="tab" data-tab="route">路线</button>
+    <button class="tab" data-tab="tips">提示</button>
   </div>
   <div class="body">
+
+    <!-- ===== 视图：提示 ===== -->
+    <div data-view="tips" hidden>
+      <div class="sec">
+        <p class="lbl">最近提示与报错（底图、搜索、定位的问题都记在这里）</p>
+        <div id="tipList"></div>
+        <button class="btn ghost" id="btnTipClear" style="width:100%;margin-top:2px">清空</button>
+      </div>
+    </div>
 
     <!-- ===== 视图：底图 ===== -->
     <div data-view="base">
@@ -331,6 +360,10 @@
           <input id="dest" type="text" placeholder="终点，如 广州塔" autocomplete="off" />
           <button class="btn ghost pickbtn" data-pick="dest" title="点地图选点">📍</button>
         </div>
+        <div class="chips" style="margin-bottom:6px">
+          <button class="chip" id="btnMyLocO">起点＝我的位置</button>
+          <button class="chip" id="btnMyLocD">终点＝我的位置</button>
+        </div>
         <div class="chips" id="modeRow">
           <button class="chip on" data-mode="driving">驾车</button>
           <button class="chip" data-mode="bike">骑行</button>
@@ -389,6 +422,7 @@ let fileSeq = 0;
 const geoState = {};          // id -> { id, kind, data, visible }
 const kindVisible = { metro: true, entrances: true, bus: true, other: true };
 let routeMode = 'driving';
+let gpsPos = null;   // 最近一次定位点，路线小指南针用它算朝向
 let origin = null, dest = null;
 let pickFor = null;
 
@@ -517,7 +551,20 @@ function liftOverlays(){
 
 /* ---------- 状态 ---------- */
 let statusTimer = null;
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+const TIPS = [];
+function pushTip(text, kind){
+  TIPS.unshift({ t: new Date().toTimeString().slice(0, 5), text: String(text), kind: kind || '' });
+  if (TIPS.length > 40) TIPS.pop();
+  const box = $('tipList');
+  if (box) {
+    box.innerHTML = TIPS.map((x) => '<div class="tipitem ' + x.kind + '"><span class="t">' + x.t + '</span><span class="m">' + esc(x.text) + '</span></div>').join('') || '<div class="tipitem"><span class="m" style="color:#8b88a6">暂时没有提示</span></div>';
+  }
+}
+if ($('btnTipClear')) $('btnTipClear').onclick = () => { TIPS.length = 0; pushTip('已清空', ''); TIPS.length = 1; };
+
 function setStatus(text, kind){
+  pushTip(text, kind);
   const el = $('status');
   el.textContent = text;
   el.className = 'status show' + (kind ? ' ' + kind : '');
@@ -1320,6 +1367,7 @@ $('btnLocate').addEventListener('click', () => {
     (p) => {
       btn.classList.remove('active');
       const { longitude, latitude, accuracy } = p.coords;
+      gpsPos = { lng: longitude, lat: latitude };
       map.flyTo({ center: [longitude, latitude], zoom: 16 });
       if (!window.__me) {
         const el = document.createElement('div');
@@ -1849,6 +1897,7 @@ function setPoint(which, lngLat, silent){
     });
   } else window[mk].setLngLat(lngLat);
   if (!silent) setStatus((which === 'origin' ? '起点' : '终点') + '已设：' + lngLat[1].toFixed(5) + ', ' + lngLat[0].toFixed(5), 'ok');
+  if (origin && dest) autoPlan(350);
 }
 map.on('click', (e) => {
   if (pickFor) {
@@ -1865,6 +1914,7 @@ $('modeRow').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b) return;
   routeMode = b.dataset.mode;
   [...$('modeRow').children].forEach((c) => c.classList.toggle('on', c === b));
+  if (origin && dest) autoPlan(60);   // 换交通方式立刻生效，不用再点一次
 });
 $('btnSwap').addEventListener('click', () => {
   const a = origin; origin = dest; dest = a;
@@ -1877,6 +1927,7 @@ $('btnClear').addEventListener('click', () => {
   ['mkorigin','mkdest'].forEach((k) => { if (window[k]) { window[k].remove(); window[k] = null; } });
   ['route-casing','route-main'].forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
   $('routeInfo').hidden = true;
+  if ($('routeCmp')) $('routeCmp').hidden = true;
   ['origin','dest'].forEach((id) => { $(id).value = ''; });
 });
 
@@ -1900,8 +1951,13 @@ function ensureRouteLayers(){
     map.setLayoutProperty('route-main', 'visibility', 'visible');
   }
 }
-$('btnRoute').addEventListener('click', async () => {
+async function planRoute(){
   try {
+    if (origin && dest) {
+      const dx = (origin[0] - dest[0]) * 111 * Math.cos(origin[1] * Math.PI / 180);
+      const dy = (origin[1] - dest[1]) * 111;
+      if (Math.hypot(dx, dy) < 0.03) { setStatus('起点和终点几乎重合，把终点挪开一点再算', 'err'); return; }
+    }
     if (!origin) {
       const t = $('origin').value.trim();
       if (!t) return setStatus('先填起点', 'err');
@@ -1934,10 +1990,73 @@ $('btnRoute').addEventListener('click', async () => {
     const steps = (r.legs[0].steps || []).map((s) => ({ text: zhStep(s), d: s.distance > 0 ? (s.distance > 1000 ? (s.distance / 1000).toFixed(1) + ' km' : Math.round(s.distance) + ' m') : '' })).filter((s) => s.text);
     $('steps').innerHTML = steps.map((s, i) => '<div class="st"><b>' + (i + 1) + '</b><span>' + s.text + '</span><span class="d">' + s.d + '</span></div>').join('');
     setStatus('路线已生成：' + km + ' km，共 ' + steps.length + ' 步', 'ok');
+    showRouteCmp();
   } catch (e) {
     setStatus('规划失败：' + e.message, 'err');
   }
-});
+}
+$('btnRoute').addEventListener('click', planRoute);
+let autoPlanTimer = null;
+function autoPlan(delay){
+  if (!origin || !dest) return;
+  clearTimeout(autoPlanTimer);
+  autoPlanTimer = setTimeout(() => { planRoute(); }, delay == null ? 350 : delay);
+}
+// 起点 / 终点：我的位置
+function useMyLocation(which){
+  const label = which === 'origin' ? '起点' : '终点';
+  const put = (lng, lat, text, quiet) => {
+    setPoint(which, [lng, lat], true);
+    $(which).value = text;
+    if (!quiet) setStatus(label + '已设为' + text.split('（')[0], 'ok');
+  };
+  // 有上次定位就直接用；没有先拿地图中心顶上，避免一直等 GPS
+  if (gpsPos) { put(gpsPos.lng, gpsPos.lat, '我的位置'); autoPlan(260); return; }
+  put(map.getCenter().lng, map.getCenter().lat, '我的位置（取定位中…）', true);
+  setStatus('先用地图中心占位，正在取真实定位…', 'info');
+  autoPlan(260);
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      gpsPos = { lng: pos.coords.longitude, lat: pos.coords.latitude };
+      put(gpsPos.lng, gpsPos.lat, '我的位置');
+      paintRouteCmp();
+      setStatus(label + '已更新为真实定位（精度约 ' + Math.round(pos.coords.accuracy || 0) + ' m）', 'ok');
+      autoPlan(200);
+    },
+    (err) => {
+      if (/取定位中/.test($(which).value)) $(which).value = '我的位置（地图中心）';
+      setStatus(label + '用地图中心占位（定位没成功：' + (err && err.message ? err.message : '未授权') + '，可拖动标记改）', 'warn');
+    },
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+  );
+}
+$('btnMyLocO').addEventListener('click', () => useMyLocation('origin'));
+$('btnMyLocD').addEventListener('click', () => useMyLocation('dest'));
+
+/* 路线小指南针：指向终点 */
+function bearingTo(a, b){
+  const toR = Math.PI / 180;
+  const y = Math.sin((b[1] - a[1]) * toR) * Math.cos(b[1] * toR);
+  const x = Math.cos(a[1] * toR) * Math.sin(b[1] * toR) - Math.sin(a[1] * toR) * Math.cos(b[1] * toR) * Math.cos((b[0] - a[0]) * toR);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function routeCmpFrom(){
+  if (gpsPos) return [gpsPos.lng, gpsPos.lat];
+  return origin || map.getCenter().toArray();
+}
+function paintRouteCmp(){
+  const el = $('routeCmp');
+  if (!el || el.hidden) return;
+  if (!dest) return;
+  const from = routeCmpFrom();
+  const deg = bearingTo(from, dest);
+  $('rcArrow').style.transform = 'rotate(' + (deg - map.getBearing()).toFixed(1) + 'deg)';
+  $('rcDeg').textContent = Math.round(deg) + '°';
+}
+function showRouteCmp(){ $('routeCmp').hidden = false; paintRouteCmp(); }
+map.on('rotate', paintRouteCmp);
+map.on('move', paintRouteCmp);
 function zhStep(s){
   const n = s.name ? ' ' + s.name : '';
   const t = s.maneuver && s.maneuver.type;
@@ -1951,7 +2070,8 @@ function zhStep(s){
 }
 
 /* ---------- 面板交互 ---------- */
-$('grip').addEventListener('click', () => $('sheet').classList.toggle('collapsed'));
+function syncSheetFlag(){ document.body.classList.toggle('sheetOpen', !$('sheet').classList.contains('collapsed')); }
+$('grip').addEventListener('click', () => { $('sheet').classList.toggle('collapsed'); syncSheetFlag(); });
 document.querySelectorAll('.tab').forEach((b) => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b));
@@ -1959,9 +2079,11 @@ document.querySelectorAll('.tab').forEach((b) => {
     document.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== tab; });
     if (tab === 'near') renderNearby();
     $('sheet').classList.remove('collapsed');
+    syncSheetFlag();
   });
 });
-function openSheet(){ $('sheet').classList.remove('collapsed'); }
+function openSheet(){ $('sheet').classList.remove('collapsed'); syncSheetFlag(); }
+syncSheetFlag();
 
 $('btnLoadUrl').addEventListener('click', () => loadUrl($('pmUrl').value.trim()));
 if ($('pmProxy')) $('pmProxy').value = localStorage.getItem('omap.pmProxy') || '';

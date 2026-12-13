@@ -1,0 +1,1873 @@
+{
+ "version": "2026.12.13.4",
+ "updated": "2026-12-13",
+ "note": "按城市名一键框选，用于下载未内置城市的离线底图",
+ "defaults": {
+  "zmin": 10,
+  "zmax": 15
+ },
+ "cities": [
+  {
+   "id": "china-beijing",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "北京",
+   "nameEn": "beijing",
+   "bbox": [
+    116.043,
+    39.679,
+    116.771,
+    40.129
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-shanghai",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "上海",
+   "nameEn": "shanghai",
+   "bbox": [
+    121.147,
+    31.005,
+    121.8,
+    31.456
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-tianjin",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "天津",
+   "nameEn": "tianjin",
+   "bbox": [
+    116.934,
+    38.904,
+    117.468,
+    39.264
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-chongqing",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "重庆",
+   "nameEn": "chongqing",
+   "bbox": [
+    106.251,
+    29.356,
+    106.852,
+    29.77
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-guangzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "广州",
+   "nameEn": "guangzhou",
+   "bbox": [
+    113.01,
+    22.922,
+    113.519,
+    23.336
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-shenzhen",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "深圳",
+   "nameEn": "shenzhen",
+   "bbox": [
+    113.834,
+    22.363,
+    114.282,
+    22.723
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-dongguan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "东莞",
+   "nameEn": "dongguan",
+   "bbox": [
+    113.546,
+    22.859,
+    113.957,
+    23.183
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-foshan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "佛山",
+   "nameEn": "foshan",
+   "bbox": [
+    112.916,
+    22.859,
+    113.327,
+    23.184
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-zhuhai",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "珠海",
+   "nameEn": "zhuhai",
+   "bbox": [
+    113.401,
+    22.136,
+    113.752,
+    22.406
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-zhongshan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "中山",
+   "nameEn": "zhongshan",
+   "bbox": [
+    113.237,
+    22.391,
+    113.549,
+    22.643
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-huizhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "惠州",
+   "nameEn": "huizhou",
+   "bbox": [
+    114.21,
+    22.949,
+    114.622,
+    23.274
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-shantou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "汕头",
+   "nameEn": "shantou",
+   "bbox": [
+    116.456,
+    23.174,
+    116.908,
+    23.534
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-chaozhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "潮州",
+   "nameEn": "chaozhou",
+   "bbox": [
+    116.415,
+    23.495,
+    116.829,
+    23.819
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-jieyang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "揭阳",
+   "nameEn": "jieyang",
+   "bbox": [
+    116.196,
+    23.414,
+    116.55,
+    23.684
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-shanwei",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "汕尾",
+   "nameEn": "shanwei",
+   "bbox": [
+    115.199,
+    22.651,
+    115.551,
+    22.921
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-meizhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "梅州",
+   "nameEn": "meizhou",
+   "bbox": [
+    115.974,
+    24.162,
+    116.27,
+    24.414
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-heyuan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "河源",
+   "nameEn": "heyuan",
+   "bbox": [
+    114.552,
+    23.627,
+    114.848,
+    23.861
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-shaoguan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "韶关",
+   "nameEn": "shaoguan",
+   "bbox": [
+    113.448,
+    24.693,
+    113.746,
+    24.927
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-qingyuan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "清远",
+   "nameEn": "qingyuan",
+   "bbox": [
+    112.899,
+    23.556,
+    113.213,
+    23.808
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-zhaoqing",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "肇庆",
+   "nameEn": "zhaoqing",
+   "bbox": [
+    112.308,
+    22.921,
+    112.622,
+    23.173
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-jiangmen",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "江门",
+   "nameEn": "jiangmen",
+   "bbox": [
+    112.925,
+    22.453,
+    113.237,
+    22.705
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-yangjiang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "阳江",
+   "nameEn": "yangjiang",
+   "bbox": [
+    111.856,
+    21.759,
+    112.108,
+    21.957
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-zhanjiang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "湛江",
+   "nameEn": "zhanjiang",
+   "bbox": [
+    110.204,
+    21.145,
+    110.514,
+    21.397
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-maoming",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "茂名",
+   "nameEn": "maoming",
+   "bbox": [
+    110.789,
+    21.555,
+    111.061,
+    21.771
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-yunfu",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "云浮",
+   "nameEn": "yunfu",
+   "bbox": [
+    111.917,
+    22.816,
+    112.171,
+    23.014
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-nanning",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "南宁",
+   "nameEn": "nanning",
+   "bbox": [
+    108.161,
+    22.655,
+    108.572,
+    22.979
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-guilin",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "桂林",
+   "nameEn": "guilin",
+   "bbox": [
+    110.131,
+    25.148,
+    110.449,
+    25.4
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-haikou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "海口",
+   "nameEn": "haikou",
+   "bbox": [
+    110.017,
+    19.9,
+    110.381,
+    20.188
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-sanya",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "三亚",
+   "nameEn": "sanya",
+   "bbox": [
+    109.36,
+    18.127,
+    109.664,
+    18.379
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-fuzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "福州",
+   "nameEn": "fuzhou",
+   "bbox": [
+    119.086,
+    25.912,
+    119.507,
+    26.237
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-xiamen",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "厦门",
+   "nameEn": "xiamen",
+   "bbox": [
+    117.911,
+    24.345,
+    118.268,
+    24.615
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-quanzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "泉州",
+   "nameEn": "quanzhou",
+   "bbox": [
+    118.517,
+    24.748,
+    118.835,
+    25.0
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-nanchang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "南昌",
+   "nameEn": "nanchang",
+   "bbox": [
+    115.642,
+    28.52,
+    116.074,
+    28.844
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-hangzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "杭州",
+   "nameEn": "hangzhou",
+   "bbox": [
+    119.884,
+    30.085,
+    120.426,
+    30.463
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-ningbo",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "宁波",
+   "nameEn": "ningbo",
+   "bbox": [
+    121.326,
+    29.706,
+    121.762,
+    30.03
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-wenzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "温州",
+   "nameEn": "wenzhou",
+   "bbox": [
+    120.515,
+    27.859,
+    120.883,
+    28.129
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-nanjing",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "南京",
+   "nameEn": "nanjing",
+   "bbox": [
+    118.521,
+    31.871,
+    119.073,
+    32.249
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-suzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "苏州",
+   "nameEn": "suzhou",
+   "bbox": [
+    120.364,
+    31.137,
+    120.806,
+    31.461
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-wuxi",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "无锡",
+   "nameEn": "wuxi",
+   "bbox": [
+    120.122,
+    31.356,
+    120.502,
+    31.626
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-changzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "常州",
+   "nameEn": "changzhou",
+   "bbox": [
+    119.815,
+    31.694,
+    120.133,
+    31.928
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-nantong",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "南通",
+   "nameEn": "nantong",
+   "bbox": [
+    120.724,
+    31.854,
+    121.064,
+    32.106
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-xuzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "徐州",
+   "nameEn": "xuzhou",
+   "bbox": [
+    117.121,
+    34.088,
+    117.447,
+    34.322
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-hefei",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "合肥",
+   "nameEn": "hefei",
+   "bbox": [
+    117.005,
+    31.658,
+    117.45,
+    31.983
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-jinan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "济南",
+   "nameEn": "jinan",
+   "bbox": [
+    116.884,
+    36.489,
+    117.356,
+    36.813
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-qingdao",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "青岛",
+   "nameEn": "qingdao",
+   "bbox": [
+    120.149,
+    35.905,
+    120.617,
+    36.229
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-yantai",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "烟台",
+   "nameEn": "yantai",
+   "bbox": [
+    121.278,
+    37.347,
+    121.618,
+    37.581
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-zhengzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "郑州",
+   "nameEn": "zhengzhou",
+   "bbox": [
+    113.373,
+    34.566,
+    113.878,
+    34.927
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-wuhan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "武汉",
+   "nameEn": "wuhan",
+   "bbox": [
+    114.033,
+    30.404,
+    114.578,
+    30.782
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-changsha",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "长沙",
+   "nameEn": "changsha",
+   "bbox": [
+    112.704,
+    28.048,
+    113.174,
+    28.408
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-chengdu",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "成都",
+   "nameEn": "chengdu",
+   "bbox": [
+    103.774,
+    30.366,
+    104.36,
+    30.78
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-mianyang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "绵阳",
+   "nameEn": "mianyang",
+   "bbox": [
+    104.531,
+    31.36,
+    104.827,
+    31.576
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-guiyang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "贵阳",
+   "nameEn": "guiyang",
+   "bbox": [
+    106.449,
+    26.512,
+    106.811,
+    26.782
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-kunming",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "昆明",
+   "nameEn": "kunming",
+   "bbox": [
+    102.509,
+    24.877,
+    102.927,
+    25.201
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-dali",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "大理",
+   "nameEn": "dali",
+   "bbox": [
+    100.137,
+    25.507,
+    100.397,
+    25.705
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-lijiang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "丽江",
+   "nameEn": "lijiang",
+   "bbox": [
+    100.118,
+    26.782,
+    100.34,
+    26.962
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-xian",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "西安",
+   "nameEn": "xian",
+   "bbox": [
+    108.689,
+    34.161,
+    109.191,
+    34.522
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-lanzhou",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "兰州",
+   "nameEn": "lanzhou",
+   "bbox": [
+    103.656,
+    35.935,
+    104.013,
+    36.187
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-xining",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "西宁",
+   "nameEn": "xining",
+   "bbox": [
+    101.632,
+    36.518,
+    101.924,
+    36.716
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-yinchuan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "银川",
+   "nameEn": "yinchuan",
+   "bbox": [
+    106.081,
+    38.388,
+    106.381,
+    38.586
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-urumqi",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "乌鲁木齐",
+   "nameEn": "urumqi",
+   "bbox": [
+    87.392,
+    43.69,
+    87.842,
+    43.961
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-lhasa",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "拉萨",
+   "nameEn": "lhasa",
+   "bbox": [
+    91.037,
+    29.553,
+    91.307,
+    29.751
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-hohhot",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "呼和浩特",
+   "nameEn": "hohhot",
+   "bbox": [
+    111.57,
+    40.725,
+    111.928,
+    40.96
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-harbin",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "哈尔滨",
+   "nameEn": "harbin",
+   "bbox": [
+    126.264,
+    45.642,
+    126.806,
+    45.966
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-changchun",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "长春",
+   "nameEn": "changchun",
+   "bbox": [
+    125.099,
+    43.682,
+    125.548,
+    43.952
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-shenyang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "沈阳",
+   "nameEn": "shenyang",
+   "bbox": [
+    123.178,
+    41.644,
+    123.685,
+    41.968
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-dalian",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "大连",
+   "nameEn": "dalian",
+   "bbox": [
+    121.406,
+    38.779,
+    121.823,
+    39.049
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-shijiazhuang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "石家庄",
+   "nameEn": "shijiazhuang",
+   "bbox": [
+    114.309,
+    37.908,
+    114.721,
+    38.178
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-taiyuan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "太原",
+   "nameEn": "taiyuan",
+   "bbox": [
+    112.343,
+    37.735,
+    112.754,
+    38.006
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-tangshan",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "唐山",
+   "nameEn": "tangshan",
+   "bbox": [
+    118.028,
+    39.531,
+    118.332,
+    39.729
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-luoyang",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "洛阳",
+   "nameEn": "luoyang",
+   "bbox": [
+    112.29,
+    34.502,
+    112.618,
+    34.736
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-kaifeng",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "开封",
+   "nameEn": "kaifeng",
+   "bbox": [
+    114.175,
+    34.707,
+    114.439,
+    34.887
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-hongkong",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "香港",
+   "nameEn": "hongkong",
+   "bbox": [
+    113.945,
+    22.139,
+    114.393,
+    22.499
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "china-macau",
+   "country": "中国",
+   "countryEn": "china",
+   "name": "澳门",
+   "nameEn": "macau",
+   "bbox": [
+    113.486,
+    22.154,
+    113.602,
+    22.244
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "taiwan-taipei",
+   "country": "中国台湾",
+   "countryEn": "taiwan",
+   "name": "台北",
+   "nameEn": "taipei",
+   "bbox": [
+    121.376,
+    24.889,
+    121.754,
+    25.177
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "taiwan-taichung",
+   "country": "中国台湾",
+   "countryEn": "taiwan",
+   "name": "台中",
+   "nameEn": "taichung",
+   "bbox": [
+    120.535,
+    24.04,
+    120.812,
+    24.256
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "taiwan-kaohsiung",
+   "country": "中国台湾",
+   "countryEn": "taiwan",
+   "name": "高雄",
+   "nameEn": "kaohsiung",
+   "bbox": [
+    120.145,
+    22.501,
+    120.458,
+    22.753
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-bangkok",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "曼谷",
+   "nameEn": "bangkok",
+   "bbox": [
+    100.196,
+    13.504,
+    100.808,
+    14.009
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-chiangmai",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "清迈",
+   "nameEn": "chiangmai",
+   "bbox": [
+    98.833,
+    18.662,
+    99.138,
+    18.914
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-pattaya",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "芭提雅",
+   "nameEn": "pattaya",
+   "bbox": [
+    100.781,
+    12.852,
+    100.985,
+    13.014
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-phuket",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "普吉",
+   "nameEn": "phuket",
+   "bbox": [
+    98.247,
+    7.754,
+    98.538,
+    8.007
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-krabi",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "甲米",
+   "nameEn": "krabi",
+   "bbox": [
+    98.806,
+    8.005,
+    99.006,
+    8.167
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-kohsamui",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "苏梅岛",
+   "nameEn": "kohsamui",
+   "bbox": [
+    99.904,
+    9.431,
+    100.123,
+    9.593
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-chiangrai",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "清莱",
+   "nameEn": "chiangrai",
+   "bbox": [
+    99.726,
+    19.82,
+    99.956,
+    20.001
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-ayutthaya",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "大城",
+   "nameEn": "ayutthaya",
+   "bbox": [
+    100.485,
+    14.29,
+    100.652,
+    14.416
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-huahin",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "华欣",
+   "nameEn": "huahin",
+   "bbox": [
+    99.884,
+    12.505,
+    100.032,
+    12.631
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "thailand-hatyai",
+   "country": "泰国",
+   "countryEn": "thailand",
+   "name": "合艾",
+   "nameEn": "hatyai",
+   "bbox": [
+    100.386,
+    6.936,
+    100.567,
+    7.08
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "vietnam-hochiminh",
+   "country": "越南",
+   "countryEn": "vietnam",
+   "name": "胡志明市",
+   "nameEn": "hochiminh",
+   "bbox": [
+    106.419,
+    10.652,
+    106.841,
+    10.994
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "vietnam-hanoi",
+   "country": "越南",
+   "countryEn": "vietnam",
+   "name": "河内",
+   "nameEn": "hanoi",
+   "bbox": [
+    105.612,
+    20.857,
+    106.056,
+    21.199
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "vietnam-danang",
+   "country": "越南",
+   "countryEn": "vietnam",
+   "name": "岘港",
+   "nameEn": "danang",
+   "bbox": [
+    108.052,
+    15.928,
+    108.352,
+    16.181
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "vietnam-nhatrang",
+   "country": "越南",
+   "countryEn": "vietnam",
+   "name": "芽庄",
+   "nameEn": "nhatrang",
+   "bbox": [
+    109.095,
+    12.158,
+    109.298,
+    12.32
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "vietnam-hue",
+   "country": "越南",
+   "countryEn": "vietnam",
+   "name": "顺化",
+   "nameEn": "hue",
+   "bbox": [
+    107.497,
+    16.392,
+    107.685,
+    16.536
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "vietnam-phuquoc",
+   "country": "越南",
+   "countryEn": "vietnam",
+   "name": "富国岛",
+   "nameEn": "phuquoc",
+   "bbox": [
+    103.845,
+    10.128,
+    104.083,
+    10.326
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "cambodia-phnompenh",
+   "country": "柬埔寨",
+   "countryEn": "cambodia",
+   "name": "金边",
+   "nameEn": "phnompenh",
+   "bbox": [
+    104.781,
+    11.43,
+    105.075,
+    11.683
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "cambodia-siemreap",
+   "country": "柬埔寨",
+   "countryEn": "cambodia",
+   "name": "暹粒",
+   "nameEn": "siemreap",
+   "bbox": [
+    103.734,
+    13.277,
+    103.956,
+    13.457
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "cambodia-sihanoukville",
+   "country": "柬埔寨",
+   "countryEn": "cambodia",
+   "name": "西哈努克",
+   "nameEn": "sihanoukville",
+   "bbox": [
+    103.43,
+    10.554,
+    103.614,
+    10.698
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "laos-vientiane",
+   "country": "老挝",
+   "countryEn": "laos",
+   "name": "万象",
+   "nameEn": "vientiane",
+   "bbox": [
+    102.519,
+    17.886,
+    102.747,
+    18.066
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "laos-luangprabang",
+   "country": "老挝",
+   "countryEn": "laos",
+   "name": "琅勃拉邦",
+   "nameEn": "luangprabang",
+   "bbox": [
+    102.058,
+    19.823,
+    102.212,
+    19.949
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "myanmar-yangon",
+   "country": "缅甸",
+   "countryEn": "myanmar",
+   "name": "仰光",
+   "nameEn": "yangon",
+   "bbox": [
+    95.997,
+    16.704,
+    96.393,
+    17.028
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "myanmar-mandalay",
+   "country": "缅甸",
+   "countryEn": "myanmar",
+   "name": "曼德勒",
+   "nameEn": "mandalay",
+   "bbox": [
+    95.943,
+    21.842,
+    96.235,
+    22.076
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "malaysia-kualalumpur",
+   "country": "马来西亚",
+   "countryEn": "malaysia",
+   "name": "吉隆坡",
+   "nameEn": "kualalumpur",
+   "bbox": [
+    101.479,
+    2.968,
+    101.894,
+    3.31
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "malaysia-penang",
+   "country": "马来西亚",
+   "countryEn": "malaysia",
+   "name": "槟城",
+   "nameEn": "penang",
+   "bbox": [
+    100.202,
+    5.306,
+    100.455,
+    5.522
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "malaysia-johorbahru",
+   "country": "马来西亚",
+   "countryEn": "malaysia",
+   "name": "新山",
+   "nameEn": "johorbahru",
+   "bbox": [
+    103.597,
+    1.367,
+    103.886,
+    1.619
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "malaysia-malacca",
+   "country": "马来西亚",
+   "countryEn": "malaysia",
+   "name": "马六甲",
+   "nameEn": "malacca",
+   "bbox": [
+    102.16,
+    2.118,
+    102.34,
+    2.262
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "malaysia-kotakinabalu",
+   "country": "马来西亚",
+   "countryEn": "malaysia",
+   "name": "亚庇",
+   "nameEn": "kotakinabalu",
+   "bbox": [
+    115.965,
+    5.89,
+    116.182,
+    6.07
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "singapore-singapore",
+   "country": "新加坡",
+   "countryEn": "singapore",
+   "name": "新加坡",
+   "nameEn": "singapore",
+   "bbox": [
+    103.649,
+    1.217,
+    103.991,
+    1.487
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "indonesia-jakarta",
+   "country": "印度尼西亚",
+   "countryEn": "indonesia",
+   "name": "雅加达",
+   "nameEn": "jakarta",
+   "bbox": [
+    106.61,
+    -6.407,
+    107.081,
+    -6.011
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "indonesia-bali",
+   "country": "印度尼西亚",
+   "countryEn": "indonesia",
+   "name": "巴厘岛",
+   "nameEn": "bali",
+   "bbox": [
+    114.979,
+    -8.581,
+    115.398,
+    -8.238
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "indonesia-surabaya",
+   "country": "印度尼西亚",
+   "countryEn": "indonesia",
+   "name": "泗水",
+   "nameEn": "surabaya",
+   "bbox": [
+    112.607,
+    -7.384,
+    112.897,
+    -7.131
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "philippines-manila",
+   "country": "菲律宾",
+   "countryEn": "philippines",
+   "name": "马尼拉",
+   "nameEn": "manila",
+   "bbox": [
+    120.77,
+    14.428,
+    121.198,
+    14.771
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "philippines-cebu",
+   "country": "菲律宾",
+   "countryEn": "philippines",
+   "name": "宿务",
+   "nameEn": "cebu",
+   "bbox": [
+    123.766,
+    10.217,
+    124.004,
+    10.415
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "philippines-boracay",
+   "country": "菲律宾",
+   "countryEn": "philippines",
+   "name": "长滩岛",
+   "nameEn": "boracay",
+   "bbox": [
+    121.87,
+    11.922,
+    121.98,
+    12.012
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "brunei-bandarseribegawan",
+   "country": "文莱",
+   "countryEn": "brunei",
+   "name": "斯里巴加湾",
+   "nameEn": "bandarseribegawan",
+   "bbox": [
+    114.858,
+    4.836,
+    115.021,
+    4.971
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "japan-tokyo",
+   "country": "日本",
+   "countryEn": "japan",
+   "name": "东京",
+   "nameEn": "tokyo",
+   "bbox": [
+    139.445,
+    35.465,
+    140.089,
+    35.897
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "japan-osaka",
+   "country": "日本",
+   "countryEn": "japan",
+   "name": "大阪",
+   "nameEn": "osaka",
+   "bbox": [
+    135.25,
+    34.523,
+    135.754,
+    34.865
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "japan-kyoto",
+   "country": "日本",
+   "countryEn": "japan",
+   "name": "京都",
+   "nameEn": "kyoto",
+   "bbox": [
+    135.614,
+    34.903,
+    135.922,
+    35.12
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "japan-nagoya",
+   "country": "日本",
+   "countryEn": "japan",
+   "name": "名古屋",
+   "nameEn": "nagoya",
+   "bbox": [
+    136.708,
+    35.046,
+    137.105,
+    35.317
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "japan-fukuoka",
+   "country": "日本",
+   "countryEn": "japan",
+   "name": "福冈",
+   "nameEn": "fukuoka",
+   "bbox": [
+    130.239,
+    33.473,
+    130.564,
+    33.708
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "japan-sapporo",
+   "country": "日本",
+   "countryEn": "japan",
+   "name": "札幌",
+   "nameEn": "sapporo",
+   "bbox": [
+    141.133,
+    42.927,
+    141.576,
+    43.197
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "japan-naha",
+   "country": "日本",
+   "countryEn": "japan",
+   "name": "那霸",
+   "nameEn": "naha",
+   "bbox": [
+    127.57,
+    26.131,
+    127.791,
+    26.293
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "japan-hiroshima",
+   "country": "日本",
+   "countryEn": "japan",
+   "name": "广岛",
+   "nameEn": "hiroshima",
+   "bbox": [
+    132.313,
+    34.286,
+    132.597,
+    34.484
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "southkorea-seoul",
+   "country": "韩国",
+   "countryEn": "southkorea",
+   "name": "首尔",
+   "nameEn": "seoul",
+   "bbox": [
+    126.717,
+    37.395,
+    127.239,
+    37.738
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "southkorea-busan",
+   "country": "韩国",
+   "countryEn": "southkorea",
+   "name": "釜山",
+   "nameEn": "busan",
+   "bbox": [
+    128.899,
+    35.053,
+    129.252,
+    35.306
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "southkorea-jeju",
+   "country": "韩国",
+   "countryEn": "southkorea",
+   "name": "济州",
+   "nameEn": "jeju",
+   "bbox": [
+    126.391,
+    33.401,
+    126.672,
+    33.599
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "southkorea-incheon",
+   "country": "韩国",
+   "countryEn": "southkorea",
+   "name": "仁川",
+   "nameEn": "incheon",
+   "bbox": [
+    126.558,
+    37.357,
+    126.853,
+    37.555
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "usa-newyork",
+   "country": "美国",
+   "countryEn": "usa",
+   "name": "纽约",
+   "nameEn": "newyork",
+   "bbox": [
+    -74.315,
+    40.515,
+    -73.697,
+    40.911
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "usa-losangeles",
+   "country": "美国",
+   "countryEn": "usa",
+   "name": "洛杉矶",
+   "nameEn": "losangeles",
+   "bbox": [
+    -118.559,
+    33.845,
+    -117.928,
+    34.259
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "usa-sanfrancisco",
+   "country": "美国",
+   "countryEn": "usa",
+   "name": "旧金山",
+   "nameEn": "sanfrancisco",
+   "bbox": [
+    -122.682,
+    37.604,
+    -122.157,
+    37.946
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "uk-london",
+   "country": "英国",
+   "countryEn": "uk",
+   "name": "伦敦",
+   "nameEn": "london",
+   "bbox": [
+    -0.504,
+    51.318,
+    0.249,
+    51.697
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "france-paris",
+   "country": "法国",
+   "countryEn": "france",
+   "name": "巴黎",
+   "nameEn": "paris",
+   "bbox": [
+    2.037,
+    48.685,
+    2.667,
+    49.028
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "australia-sydney",
+   "country": "澳大利亚",
+   "countryEn": "australia",
+   "name": "悉尼",
+   "nameEn": "sydney",
+   "bbox": [
+    150.96,
+    -34.04,
+    151.459,
+    -33.698
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "australia-melbourne",
+   "country": "澳大利亚",
+   "countryEn": "australia",
+   "name": "墨尔本",
+   "nameEn": "melbourne",
+   "bbox": [
+    144.724,
+    -37.967,
+    145.203,
+    -37.66
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "uae-dubai",
+   "country": "阿联酋",
+   "countryEn": "uae",
+   "name": "迪拜",
+   "nameEn": "dubai",
+   "bbox": [
+    55.082,
+    25.061,
+    55.46,
+    25.349
+   ],
+   "zmax": 15
+  },
+  {
+   "id": "turkey-istanbul",
+   "country": "土耳其",
+   "countryEn": "turkey",
+   "name": "伊斯坦布尔",
+   "nameEn": "istanbul",
+   "bbox": [
+    28.728,
+    40.855,
+    29.229,
+    41.161
+   ],
+   "zmax": 15
+  }
+ ]
+}
