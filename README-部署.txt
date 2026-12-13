@@ -30,3 +30,12 @@ catalog.json 字段说明
 
 文件大小参考：地铁单城约 0.2–2 MB，曼谷带站序全量 3.7 MB。
 PMTiles 底图不要放 GitHub Pages：Pages 不支持 Range 请求，拉不动（这个是之前实测过的）。
+
+
+【cities.json · 按城市名框选下载】
+· 文件放在仓库根目录（和 catalog.json 同级），地址：https://satoko-ashe.github.io/offline-map/cities.json
+· 结构：{ version, updated, defaults:{zmin,zmax}, cities:[ {id, country, countryEn, name, nameEn, bbox:[w,s,e,n], zmax} ] }
+· id 规则：国家英文-城市英文，如 thailand-phuket；下载出来的文件自动命名 countryEn-cityEn-z10-15.pmtiles
+· 当前收录 133 个城市（中国 64 / 日韩 12 / 东南亚 33 / 其他 24），已内置的 12 城在 App 里显示为「已内置，不用下载」
+· App 优先读线上这份；读不到时退回 APK 内置副本（assets/www/cities.json），断网也能选城市
+· 改完只需提交推送，App 下次进「离线区域」自动取新的（no-store，不吃旧缓存）

@@ -1,8 +1,8 @@
 {
-  "version": "1.9.6",
-  "versionCode": 17,
+  "version": "1.10.3",
+  "versionCode": 22,
   "updated": "2026-12-13",
   "catalog": "catalog.json",
-  "catalogVersion": "2026.12.13.1",
+  "catalogVersion": "2026.12.13.4",
   "note": "新增城市清单（catalog.json），城市/线路可在线增量拉取，无需重打包"
 }
