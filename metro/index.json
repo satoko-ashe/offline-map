@@ -1,0 +1,102 @@
+{
+ "version": 1,
+ "updated": "2026-12-12",
+ "cities": [
+  {
+   "id": "gz",
+   "name": "广州",
+   "bbox": [
+    113.05,
+    22.9,
+    113.55,
+    23.35
+   ],
+   "center": [
+    113.2644,
+    23.1291
+   ],
+   "files": {
+    "metro": "gz-metro.geojson",
+    "entrances": "gz-entrances.geojson",
+    "bus": "gz-busstops.geojson"
+   },
+   "bytes": {
+    "metro": 246132,
+    "entrances": 214770,
+    "bus": 1801279
+   }
+  },
+  {
+   "id": "sz",
+   "name": "深圳",
+   "bbox": [
+    113.8,
+    22.45,
+    114.35,
+    22.8
+   ],
+   "center": [
+    114.0579,
+    22.5431
+   ],
+   "files": {
+    "metro": "sz-metro.geojson",
+    "entrances": "sz-entrances.geojson",
+    "bus": "sz-busstops.geojson"
+   },
+   "bytes": {
+    "metro": 379477,
+    "entrances": 258440,
+    "bus": 1506359
+   }
+  },
+  {
+   "id": "cq",
+   "name": "重庆",
+   "bbox": [
+    106.3,
+    29.3,
+    106.75,
+    29.75
+   ],
+   "center": [
+    106.5516,
+    29.563
+   ],
+   "files": {
+    "metro": "cq-metro.geojson",
+    "entrances": "cq-entrances.geojson",
+    "bus": "cq-busstops.geojson"
+   },
+   "bytes": {
+    "metro": 156842,
+    "entrances": 44686,
+    "bus": 118251
+   }
+  },
+  {
+   "id": "cd",
+   "name": "成都",
+   "bbox": [
+    103.9,
+    30.45,
+    104.3,
+    30.85
+   ],
+   "center": [
+    104.0665,
+    30.5723
+   ],
+   "files": {
+    "metro": "cd-metro.geojson",
+    "entrances": "cd-entrances.geojson",
+    "bus": "cd-busstops.geojson"
+   },
+   "bytes": {
+    "metro": 179752,
+    "entrances": 113056,
+    "bus": 162100
+   }
+  }
+ ]
+}

@@ -166,6 +166,7 @@
   <button class="iconbtn" id="btnCompass" title="指南针 / 生存指南">🧭</button>
   <button class="iconbtn dl" id="btnDl" title="下载离线版 APK">⤓</button>
   <button class="iconbtn" id="btnLocate" title="定位">◎</button>
+  <button class="iconbtn" id="btnAuthor" title="联系作者（B站：金瓯阿舍）">📺</button>
 </div>
 
 <div class="searchwrap">
@@ -431,6 +432,7 @@ let routeMode = 'driving';
 let gpsPos = null;   // 最近一次定位点，路线小指南针用它算朝向
 let origin = null, dest = null;
 let pickFor = null;
+let lastPlace = null;   // 最近搜索选中的地点，供 📍 写入起终点
 
 /* ---------- 地图 ---------- */
 maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
@@ -529,7 +531,9 @@ function addRaster(url, label){
   }, label, '栅格街道底图已就绪');
 }
 
+let currentBaseUrl = null, basePM = null;
 function addBasemap(url, label){
+  currentBaseUrl = url; basePM = null;
   resetStyle(() => {
     const srcId = 'base' + (++fileSeq);
     map.addSource(srcId, { type: 'vector', url: 'pmtiles://' + url, attribution: '© OpenStreetMap · Protomaps' });
@@ -1011,7 +1015,8 @@ const CAT_MAP = {
   education: ['school','college','university','kindergarten','library','education','training','language_school','music_school','research']
 };
 let nearCat = 'all';
-let nearScope = '3';   // '3' 三公里内 / 'view' 视野内 / '8' 八公里内
+let nearScope = 'view';   // 'view' 视野内 / '0.5' 500m / '1' 1km / '2' 2km / '3' 3km
+let nearLimit = 50;
 
 function emojiFor(kind){
   const k = String(kind || '');
@@ -1061,7 +1066,7 @@ function inScope(km, lngLat){
     const b = map.getBounds();
     return lngLat[0] >= b.getWest() && lngLat[0] <= b.getEast() && lngLat[1] >= b.getSouth() && lngLat[1] <= b.getNorth();
   }
-  return km <= (nearScope === '3' ? 3 : 8);
+  return km <= (parseFloat(nearScope) || 3);
 }
 function collectNearby(catsOverride){
   const c = map.getCenter();
@@ -1109,7 +1114,130 @@ function collectNearby(catsOverride){
   out.sort((a, b) => a.km - b.km);
   return out;
 }
-function renderNearby(){
+
+/* ===== 直接解码 pmtiles 的 pois 层：不看画面有没有渲染到 ===== */
+const mvtCache = new Map();
+function pbVarint(b, i){ let r = 0, sh = 0; while (i < b.length){ const x = b[i++]; r += (x & 0x7f) * Math.pow(2, sh); if (!(x & 0x80)) return [r, i]; sh += 7; } return [r, i]; }
+function* pbFields(b){ let i = 0; while (i < b.length){ let k; [k, i] = pbVarint(b, i); const fn = Math.floor(k / 8), wt = k & 7;
+  if (wt === 0){ let v; [v, i] = pbVarint(b, i); yield [fn, wt, v]; }
+  else if (wt === 2){ let l; [l, i] = pbVarint(b, i); yield [fn, wt, b.subarray(i, i + l)]; i += l; }
+  else if (wt === 5){ yield [fn, wt, b.subarray(i, i + 4)]; i += 4; }
+  else if (wt === 1){ yield [fn, wt, b.subarray(i, i + 8)]; i += 8; }
+  else return; } }
+function pbVal(v){ const dv = new DataView(v.buffer, v.byteOffset, v.byteLength);
+  for (const [fn, , x] of pbFields(v)){
+    if (fn === 1) return new TextDecoder().decode(x);
+    if (fn === 2) return dv.getFloat32(0, true);
+    if (fn === 3) return dv.getFloat64(0, true);
+    if (fn === 4 || fn === 5) return Number(x);
+    if (fn === 6) return Math.floor(Number(x) / 2) * (Number(x) % 2 ? -1 : 1);
+    if (fn === 7) return !!x;
+  } return ''; }
+function decodePoiTile(buf){
+  const out = [];
+  for (const [fn, , layer] of pbFields(buf)){
+    if (fn !== 3) continue;
+    let name = '', extent = 4096; const keys = [], vals = [], feats = [];
+    for (const [lf, , v] of pbFields(layer)){
+      if (lf === 1) name = new TextDecoder().decode(v);
+      else if (lf === 3) keys.push(new TextDecoder().decode(v));
+      else if (lf === 4) vals.push(pbVal(v));
+      else if (lf === 5) extent = v;
+      else if (lf === 2) feats.push(v);
+    }
+    if (name !== 'pois' && name !== 'poi') continue;
+    feats.forEach((fb) => {
+      let type = 0, geom = null, tags = null;
+      for (const [ff, , v] of pbFields(fb)){ if (ff === 2) tags = v; else if (ff === 3) type = v; else if (ff === 4) geom = v; }
+      if (type !== 1 || !geom) return;
+      const props = {};
+      if (tags){ const ids = []; let i = 0; while (i < tags.length){ let x; [x, i] = pbVarint(tags, i); ids.push(x); }
+        for (let k = 0; k + 1 < ids.length; k += 2) props[keys[ids[k]]] = vals[ids[k + 1]]; }
+      const nm = props['name:zh'] || props.name; if (!nm) return;
+      let i = 0; let cmd; [cmd, i] = pbVarint(geom, i);
+      if ((cmd & 7) !== 1) return;
+      let dx, dy; [dx, i] = pbVarint(geom, i); [dy, i] = pbVarint(geom, i);
+      const cx = (dx >> 1) ^ (-(dx & 1)), cy = (dy >> 1) ^ (-(dy & 1));
+      out.push({ name: String(nm), kind: props['pmap:kind'] || props.subclass || props.class || props.kind || props.amenity || '', px: cx / extent, py: cy / extent });
+    });
+  }
+  return out;
+}
+async function gunzipBytes(buf){
+  const h = new Uint8Array(buf, 0, 2);
+  if (h[0] === 0x1f && h[1] === 0x8b){
+    const ds = new DecompressionStream('gzip');
+    return new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer());
+  }
+  return new Uint8Array(buf);
+}
+let vecTpl = null, vecTplBusy = null;
+async function vectorTileTemplate(){
+  if (vecTpl) return vecTpl;
+  if (vecTplBusy) return vecTplBusy;
+  vecTplBusy = (async () => {
+    const srcs = (map.getStyle() || {}).sources || {};
+    for (const k in srcs) {
+      const sc = srcs[k];
+      if (sc.type !== 'vector') continue;
+      if (sc.tiles && sc.tiles.length) { vecTpl = sc.tiles[0]; return vecTpl; }
+      if (sc.url) {
+        try {
+          const j = await (await fetch(sc.url)).json();
+          if (j.tiles && j.tiles.length) { vecTpl = j.tiles[0]; return vecTpl; }
+        } catch (e) {}
+      }
+    }
+    return null;
+  })();
+  return vecTplBusy;
+}
+async function tilePOIs(ref, radiusKm){
+  const tpl = await vectorTileTemplate();
+  if (!tpl) return [];
+  const dLat = radiusKm / 111, dLng = radiusKm / (111 * Math.cos(ref[1] * Math.PI / 180) || 1);
+  const fetchZoom = async (z) => {
+    const n = Math.pow(2, z);
+    const lon2x = (lon) => Math.floor((lon + 180) / 360 * n);
+    const lat2y = (lat) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+    const x0 = lon2x(ref[0] - dLng), x1 = lon2x(ref[0] + dLng), y0 = lat2y(ref[1] + dLat), y1 = lat2y(ref[1] - dLat);
+    const out = []; let tiles = 0, ok = 0;
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        if (++tiles > 40) break;
+        const key = tpl + '@' + z + '/' + x + '/' + y;
+        let pts = mvtCache.get(key);
+        if (!pts) {
+          try {
+            const u = tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+            const r = await fetch(u);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const ab = await r.arrayBuffer();
+            if (!ab.byteLength) throw new Error('空瓦片');
+            pts = decodePoiTile(await gunzipBytes(ab));
+            ok++;
+          } catch (e) { pts = []; }
+          if (mvtCache.size > 160) mvtCache.clear();
+          mvtCache.set(key, pts);
+        } else ok++;
+        pts.forEach((p) => {
+          const gx = x + p.px, gy = y + p.py;
+          const lng = gx / n * 360 - 180;
+          const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * gy / n))) * 180 / Math.PI;
+          const km = distKm(ref, [lng, lat]);
+          if (km <= radiusKm) out.push({ name: p.name, kind: p.kind, lngLat: [lng, lat], km });
+        });
+      }
+    }
+    return { out, ok };
+  };
+  // OpenFreeMap 的 planet 瓦片最高 z14，先 z14，取不到再试 z15（本地 pmtiles 可能到 15）
+  let res = { out: [], ok: 0 };
+  try { res = await fetchZoom(14); } catch (e) {}
+  if (!res.ok) { try { res = await fetchZoom(15); } catch (e) {} }
+  return res.out;
+}
+async function renderNearby(){
   const box = $('nearList');
   const cats = $('nearCats');
   if (!cats.childElementCount) {
@@ -1128,13 +1256,13 @@ function renderNearby(){
     const scope = document.createElement('div');
     scope.className = 'chips';
     scope.style.marginTop = '8px';
-    [['3', '3 公里内'], ['view', '只看当前视野'], ['8', '8 公里内']].forEach(([k, label]) => {
+    [['view', '视野内'], ['0.5', '500m'], ['1', '1km'], ['2', '2km'], ['3', '3km']].forEach(([k, label]) => {
       const b = document.createElement('button');
       b.className = 'chip' + (k === nearScope ? ' on' : '');
       b.textContent = label;
       b.dataset.scope = k;
       b.addEventListener('click', () => {
-        nearScope = k;
+        nearScope = k; nearLimit = 50;
         [...scope.children].forEach((x) => x.classList.toggle('on', x.dataset.scope === k));
         renderNearby();
       });
@@ -1149,7 +1277,24 @@ function renderNearby(){
     if (b) b.onclick = () => { loadVectorStyle(BASE_VECTOR, '矢量街道'); setTimeout(renderNearby, 4000); };
     return;
   }
-  let list = collectNearby().slice(0, 80);
+  let list = collectNearby();
+  // 补上直接解码瓦片拿到的 POI（不依赖画面渲染），全类别都覆盖
+  try {
+    const c0 = map.getCenter();
+    const rk = nearScope === 'view' ? (function () {
+      const b = map.getBounds();
+      return Math.max(0.2, distKm([c0.lng, c0.lat], [b.getWest(), b.getNorth()]), distKm([c0.lng, c0.lat], [b.getEast(), b.getSouth()]));
+    })() : (parseFloat(nearScope) || 3);
+    const tp = await tilePOIs([c0.lng, c0.lat], rk);
+    const allowCats = nearCat === 'all' ? null : (CAT_MAP[nearCat] || []);
+    const seenK = new Set(list.map((x) => x.name + '@' + x.lngLat[0].toFixed(4) + ',' + x.lngLat[1].toFixed(4)));
+    tp.forEach((x) => {
+      if (allowCats) { const k = String(x.kind || '').toLowerCase(); if (!allowCats.some((a) => k.indexOf(a) >= 0)) return; }
+      const kk = x.name + '@' + x.lngLat[0].toFixed(4) + ',' + x.lngLat[1].toFixed(4);
+      if (!seenK.has(kk)) { seenK.add(kk); list.push(x); }
+    });
+    list.sort((a, b) => a.km - b.km);
+  } catch (e) { console.warn('[tilePOIs]', e); }
   let fallbackNote = '';
   if (!list.length && nearCat === 'toilet') {
     // 没搜到公厕：退一步找商场、超市、写字楼、园区——这些地方基本都能借厕所
@@ -1160,19 +1305,28 @@ function renderNearby(){
   }
   if (!list.length) {
     const catName = (NEAR_CATS.find((c) => c[0] === nearCat) || [0, '地点'])[1];
-    const areaName = nearScope === 'view' ? '当前视野' : (nearScope === '3' ? '3 公里内' : '8 公里内');
+    const areaName = nearScope === 'view' ? '当前视野' : (nearScope === '0.5' ? '500 m 内' : nearScope + ' km 内');
     box.innerHTML = '<div class="hint">' + areaName + '没查到「' + catName + '」。换个类别、放宽范围或再放大一级试试。</div>';
     return;
   }
-  const scopeText = nearScope === 'view' ? '当前视野内' : (nearScope === '3' ? '屏幕中心 3 km 内' : '屏幕中心 8 km 内');
+  const scopeText = nearScope === 'view' ? '当前视野内' : (nearScope === '0.5' ? '屏幕中心 500 m 内' : '屏幕中心 ' + nearScope + ' km 内');
   box.innerHTML = (fallbackNote ? '<p class="lbl">💡 ' + fallbackNote + '</p>' : '') + '<p class="lbl">' + scopeText + ' · 共 ' + list.length + ' 个 · 按距离排</p>';
-  list.forEach((p) => {
+  const shown = list.slice(0, nearLimit);
+  shown.forEach((p) => {
     const el = document.createElement('div');
     el.className = 'nb';
     el.innerHTML = '<span class="em">' + emojiFor(p.kind) + '</span><div><div class="nm">' + p.name + '</div><div class="ds">' + (p.km < 1 ? Math.round(p.km * 1000) + ' m' : p.km.toFixed(1) + ' km') + (kindLabel(p.kind) ? ' · ' + kindLabel(p.kind) : '') + '</div></div>';
     el.addEventListener('click', () => map.flyTo({ center: p.lngLat, zoom: Math.max(map.getZoom(), 16) }));
     box.appendChild(el);
   });
+  if (list.length > shown.length) {
+    const more = document.createElement('button');
+    more.className = 'chip';
+    more.style.margin = '10px 0 2px';
+    more.textContent = '加载更多（还有 ' + (list.length - shown.length) + ' 个）';
+    more.addEventListener('click', () => { nearLimit += 50; renderNearby(); });
+    box.appendChild(more);
+  }
 }
 map.on('moveend', () => {
   const v = document.querySelector('[data-view="near"]');
@@ -1265,6 +1419,7 @@ async function bindCompass(){
     setTimeout(() => { if (compassHeading == null) paintCompass(); }, 1200);
   } catch (err){ paintCompass(); }
 }
+$('btnAuthor') && $('btnAuthor').addEventListener('click', () => window.open('https://bili2233.cn/SLfquoq','_blank'));
 $('btnCompass').addEventListener('click', () => {
   $('compassMask').classList.add('show');
   bindCompass(); paintCompass();
@@ -1304,6 +1459,51 @@ async function gotoDownload(){
   if (el) el.addEventListener('click', gotoDownload);
 });
 
+/* ---------- 离线村庄级地名索引（places/） ---------- */
+let placeIdxMap = null, placeIdxLoading = null;
+async function loadPlaceIdx(){
+  if (placeIdxMap) return placeIdxMap;
+  if (placeIdxLoading) return placeIdxLoading;
+  placeIdxLoading = (async () => {
+    const out = new Map();
+    try {
+      const r = await fetch('./places/manifest.json', { cache: 'no-store' });
+      if (!r.ok) return out;
+      const man = await r.json();
+      const ids = Object.keys(man.files || {});
+      for (let i = 0; i < ids.length; i += 6) {
+        await Promise.all(ids.slice(i, i + 6).map(async (id) => {
+          try {
+            const fr = await fetch('./places/' + man.files[id], { cache: 'force-cache' });
+            if (fr.ok) out.set(id, await fr.json());
+          } catch (e) { /* 忽略单城失败 */ }
+        }));
+      }
+    } catch (e) { /* 没有索引也能用在线搜索 */ }
+    placeIdxMap = out;
+    return out;
+  })();
+  return placeIdxLoading;
+}
+async function idxSearch(q, center, limit){
+  const low = String(q || '').trim().toLowerCase();
+  if (low.length < 2) return [];
+  const map2 = await loadPlaceIdx();
+  const out = [];
+  map2.forEach((rec) => (rec.p || []).forEach((row) => {
+    const nl = String(row[0]).toLowerCase();
+    let sc = -1;
+    if (nl === low) sc = 0;
+    else if (nl.indexOf(low) === 0) sc = 1;
+    else if (nl.indexOf(low) > 0) sc = 2;
+    if (sc < 0) return;
+    out.push({ name: row[0], lngLat: [row[1], row[2]], sub: idxKind(row[3]), km: center ? distKm([center.lng, center.lat], [row[1], row[2]]) : 0, sc, kind: 'poi' });
+  }));
+  out.sort((a, b) => (a.sc - b.sc) || (a.km - b.km));
+  return out.slice(0, limit || 8);
+}
+function idxKind(k){ return k === 'locality' ? '村镇' : k === 'village' ? '村' : k === 'town' ? '镇' : k === 'suburb' ? '片区' : k === 'neighbourhood' ? '街区' : ''; }
+
 /* ---------- 搜索（Photon/Nominatim，附近优先） ---------- */
 let searchTimer = null;
 $('q').addEventListener('input', () => {
@@ -1316,17 +1516,29 @@ function photonLabel(p){
   return [p.name, p.street, p.district, p.city].filter(Boolean).slice(0, 3).join(' · ');
 }
 /* 在线检索：Photon 优先（CORS 稳、有中文），失败回落 Nominatim */
+function placeChain(p){
+  const out = [];
+  [p.country, p.state, p.county, p.city, p.district, p.street, p.name].forEach((v) => { if (v && out.indexOf(v) === -1) out.push(v); });
+  return out.join(' · ');
+}
 async function remoteSearch(q, limit){
   try {
     const c = map.getCenter();
-    const r = await fetch('https://photon.komoot.io/api/?limit=' + (limit || 6) + '&lat=' + c.lat.toFixed(4) + '&lon=' + c.lng.toFixed(4) + '&q=' + encodeURIComponent(q));
+    // 把当前视野当作软范围，同名村镇优先落在看得见的区域
+    const b = map.getBounds();
+    const bb = [b.getWest() - 0.2, b.getSouth() - 0.2, b.getEast() + 0.2, b.getNorth() + 0.2].map((v) => v.toFixed(4)).join(',');
+    const url = 'https://photon.komoot.io/api/?limit=' + (limit || 8) + '&lang=zh&lat=' + c.lat.toFixed(4) + '&lon=' + c.lng.toFixed(4) + '&bbox=' + bb + '&q=' + encodeURIComponent(q);
+    const r = await fetch(url);
     const j = await r.json();
     if (j && j.features && j.features.length) {
-      return j.features.map((f) => ({
-        name: photonLabel(f.properties) || f.properties.name || '',
-        lngLat: f.geometry.coordinates.slice(0, 2),
-        kind: 'poi'
-      })).filter((x) => x.name);
+      const list = j.features.map((f) => {
+        const p2 = f.properties || {};
+        const ll = f.geometry.coordinates.slice(0, 2);
+        const d = distKm([c.lng, c.lat], ll);
+        return { name: p2.name || photonLabel(p2) || '', sub: placeChain(p2), lngLat: ll, kind: 'poi', km: d };
+      }).filter((x) => x.name);
+      list.sort((x, y) => x.km - y.km);
+      return list;
     }
   } catch (e) { console.warn('photon', e.message); }
   try {
@@ -1337,22 +1549,34 @@ async function remoteSearch(q, limit){
 }
 async function suggest(q){
   const box = $('sugg');
+  const c0 = map.getCenter();
+  const idx = await idxSearch(q, { lng: c0.lng, lat: c0.lat }, 8);
   const local = rankSuggest(nearFirst(localIndex().filter((x) => x.name.includes(q)))).slice(0, 7);
-  const remote = nearFirst(await remoteSearch(q, 6)).filter((r) => !local.some((l) => l.name === r.name));
-  const list = local.concat(remote).slice(0, 8);
+  const remote = (await remoteSearch(q, 6)).filter((r) => !local.some((l) => l.name === r.name));
+  const merged = idx.concat(local, remote);
+  const seen2 = new Set(), list = [];
+  merged.forEach((x) => {
+    const ll = x.lngLat || [0, 0];
+    const k = x.name + '@' + Number(ll[0]).toFixed(3) + ',' + Number(ll[1]).toFixed(3);
+    if (seen2.has(k)) return;
+    seen2.add(k); list.push(x);
+  });
+  list.splice(9);
   box.innerHTML = '';
   if (!list.length) { box.classList.remove('show'); setStatus('没搜到，换个词试试', 'err'); return; }
   list.slice(0, 6).forEach((it) => {
     const el = document.createElement('div');
     el.className = 'it';
-    el.innerHTML = '<span class="k">' + kindTag(it.kind) + '</span><span class="n">' + it.name + '</span><span class="d">' + kmText(it) + '</span>';
+    el.innerHTML = '<span class="k">' + kindTag(it.kind) + '</span><span class="n">' + it.name + (it.sub ? '<i style="display:block;font-size:11px;color:#8b8ba7;font-style:normal">' + it.sub + '</i>' : '') + '</span><span class="d">' + kmText(it) + '</span>';
     el.addEventListener('click', () => {
       box.classList.remove('show');
       $('q').value = it.name;
+      lastPlace = { name: it.name, sub: it.sub || '', lngLat: it.lngLat };
       if (it.bbox) {
         const bb = it.bbox.map(Number);
         map.fitBounds([[bb[2], bb[0]], [bb[3], bb[1]]], { maxZoom: 16, padding: 40 });
-      } else map.flyTo({ center: it.lngLat, zoom: 15.5 });
+      } else map.flyTo({ center: it.lngLat, zoom: 16.5 });
+      setStatus('已定位到「' + it.name + '」，点起点/终点 📍 就能写进路线', 'ok');
     });
     box.appendChild(el);
   });
@@ -1370,26 +1594,65 @@ $('btnBbox').addEventListener('click', () => {
   setStatus('已飞到选定范围；只有看得到的瓦片会被下载', 'ok');
 });
 
+
+/* ---------- 定位精度圈 + 上次位置缓存 ---------- */
+function drawAccCircle(lng, lat, acc){
+  if (!acc || acc < 8 || acc > 3000){
+    if (map.getLayer('geo-acc-fill')) { try { map.removeLayer('geo-acc-fill'); map.removeLayer('geo-acc-line'); map.removeSource('geo-acc'); } catch(e){} }
+    return;
+  }
+  const pts = [], R = 6371000, d = acc / R, cosLat = Math.cos(lat * Math.PI / 180) || 1;
+  for (let i = 0; i <= 48; i++){
+    const b = i * Math.PI / 24;
+    pts.push([lng + (d * Math.sin(b)) * 180 / Math.PI / cosLat, lat + (d * Math.cos(b)) * 180 / Math.PI]);
+  }
+  const gj = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] }, properties: {} };
+  if (!map.getSource('geo-acc')){
+    map.addSource('geo-acc', { type: 'geojson', data: gj });
+    map.addLayer({ id: 'geo-acc-fill', type: 'fill', source: 'geo-acc', paint: { 'fill-color': '#6d5efc', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'geo-acc-line', type: 'line', source: 'geo-acc', paint: { 'line-color': '#6d5efc', 'line-opacity': 0.35, 'line-width': 1 } });
+  } else map.getSource('geo-acc').setData(gj);
+}
+function saveLastFix(lng, lat, acc){ try { localStorage.setItem('omap:lastFix', JSON.stringify({ lng, lat, acc: acc || 0, t: Date.now() })); } catch(e){} }
+function readLastFix(){
+  try {
+    const j = JSON.parse(localStorage.getItem('omap:lastFix') || 'null');
+    if (j && isFinite(j.lng) && isFinite(j.lat) && Date.now() - (j.t || 0) < 12 * 3600 * 1000) return j;
+  } catch(e){}
+  return null;
+}
+function applyFix(lng, lat, acc, follow){
+  gpsPos = { lng, lat };
+  if (!window.__me){
+    const el = document.createElement('div');
+    el.style.cssText = 'width:18px;height:18px;border-radius:50%;background:#6d5efc;border:3px solid #fff;box-shadow:0 0 0 6px rgba(109,94,252,.22)';
+    window.__me = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+  } else window.__me.setLngLat([lng, lat]);
+  drawAccCircle(lng, lat, acc);
+  saveLastFix(lng, lat, acc);
+  if (follow && followGPS) map.easeTo({ center: [lng, lat], duration: 800 });
+}
+
 /* ---------- 定位 ---------- */
 $('btnLocate').addEventListener('click', () => {
   if (!navigator.geolocation) return setStatus('这个浏览器不支持定位', 'err');
   const btn = $('btnLocate');
   btn.classList.add('active');
   followGPS = true;
-  if (gpsPos) map.flyTo({ center: [gpsPos.lng, gpsPos.lat], zoom: 16, duration: 500 });
+  const cached = gpsPos || readLastFix();
+  if (cached) {
+    gpsPos = { lng: cached.lng, lat: cached.lat };
+    applyFix(cached.lng, cached.lat, cached.acc, false);
+    map.flyTo({ center: [cached.lng, cached.lat], zoom: 16, duration: 500 });
+  }
   setStatus('正在定位…室内会慢些' + (gpsPos ? '（先跳到上次位置）' : ''), 'info');
   navigator.geolocation.getCurrentPosition(
     (p) => {
       btn.classList.remove('active');
       const { longitude, latitude, accuracy } = p.coords;
-      gpsPos = { lng: longitude, lat: latitude };
-      map.flyTo({ center: [longitude, latitude], zoom: 16 });
-      if (!window.__me) {
-        const el = document.createElement('div');
-        el.style.cssText = 'width:18px;height:18px;border-radius:50%;background:#6d5efc;border:3px solid #fff;box-shadow:0 0 0 6px rgba(109,94,252,.22)';
-        window.__me = new maplibregl.Marker({ element: el }).setLngLat([longitude, latitude]).addTo(map);
-      } else window.__me.setLngLat([longitude, latitude]);
-      setStatus('定位成功，精度约 ' + Math.round(accuracy) + ' 米', 'ok');
+      applyFix(longitude, latitude, accuracy, false);
+      map.flyTo({ center: [longitude, latitude], zoom: (accuracy && accuracy < 60) ? 17.2 : 16.4 });
+      setStatus('定位成功，精度约 ' + Math.round(accuracy) + ' 米' + (accuracy > 100 ? '（室内偏大，可到窗边）' : ''), 'ok');
     },
     (err) => {
       btn.classList.remove('active');
@@ -1400,8 +1663,7 @@ $('btnLocate').addEventListener('click', () => {
   );
   if (!window.__gpsWatch) {
     window.__gpsWatch = navigator.geolocation.watchPosition((p) => {
-      gpsPos = { lng: p.coords.longitude, lat: p.coords.latitude };
-      if (followGPS) map.easeTo({ center: [gpsPos.lng, gpsPos.lat], duration: 800 });
+      applyFix(p.coords.longitude, p.coords.latitude, p.coords.accuracy, true);
     }, () => {}, { enableHighAccuracy: true, maximumAge: 4000 });
   }
 });
@@ -1666,7 +1928,7 @@ function chainLegs(g, chain){
 let transitFlags = [];
 function clearTransitFlags(){ transitFlags.forEach((m) => m.remove()); transitFlags = []; }
 function drawTransit(g, legs, a, b, fit){
-  // 地铁线路本身在地图上已有彩色线，这里不再叠加路线，只用橙色旗子标站点
+  // 地铁线路本身已有彩色线，这里不再叠加路线，只用旗子标站点：粉红=沿途、天蓝=换乘
   const pathLL = [];
   legs.forEach((lg) => { lg.seg.forEach((c) => pathLL.push(c)); });
   const all = [origin, ...pathLL, dest];
@@ -1676,6 +1938,8 @@ function drawTransit(g, legs, a, b, fit){
   liftOverlays();
   clearTransitFlags();
   const seen = new Set();
+  const transfers = new Set();
+  legs.forEach((lg, i) => { if (i < legs.length - 1 && lg.to) transfers.add(lg.to); });
   legs.forEach((lg) => {
     (lg.names || [lg.from, lg.to]).forEach((nm) => {
       if (!nm || seen.has(nm)) return;
@@ -1683,7 +1947,8 @@ function drawTransit(g, legs, a, b, fit){
       if (!st) return;
       if (distKm(st.ll, origin) < 0.08 || distKm(st.ll, dest) < 0.08) return;
       seen.add(nm);
-      transitFlags.push(new maplibregl.Marker({ element: flagEl('#f59e0b', ''), anchor: 'bottom' }).setLngLat(st.ll).addTo(map));
+      const col = transfers.has(nm) ? '#38bdf8' : '#ec4899';
+      transitFlags.push(new maplibregl.Marker({ element: flagEl(col, ''), anchor: 'bottom' }).setLngLat(st.ll).addTo(map));
     });
   });
   if (fit) {
@@ -2003,7 +2268,17 @@ map.on('click', (e) => {
   }
 });
 document.querySelectorAll('[data-pick]').forEach((b) => {
-  b.addEventListener('click', () => { pickFor = b.dataset.pick; setStatus('点地图选点（' + (pickFor === 'origin' ? '起点' : '终点') + '）', 'info'); });
+  b.addEventListener('click', () => {
+    const which = b.dataset.pick;
+    if (lastPlace && lastPlace.lngLat) {
+      $(which).value = lastPlace.name;
+      setPoint(which, lastPlace.lngLat.slice(0, 2));
+      setStatus('已把「' + lastPlace.name + '」写入' + (which === 'origin' ? '起点' : '终点'), 'ok');
+      return;
+    }
+    pickFor = which;
+    setStatus('点地图选点（' + (which === 'origin' ? '起点' : '终点') + '）', 'info');
+  });
 });
 $('modeRow').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b) return;
