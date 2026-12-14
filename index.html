@@ -289,11 +289,13 @@
       </div>
 
       <div class="sec">
-        <p class="lbl" style="display:flex;align-items:center;gap:8px">导入本地 PMTiles<button class="dlmini" id="dlLocalPm" title="下载离线版 APK">⤓</button></p>
-        <div class="row">
-          <div class="file btn ghost">选择 .pmtiles 文件<input type="file" id="filePm" accept=".pmtiles" /></div>
-          <span class="hint" style="margin:0">或把文件拖到地图上</span>
+        <p class="lbl" style="display:flex;align-items:center;gap:8px">本地 PMTiles（可导入多个，点名字切换）<button class="dlmini" id="dlLocalPm" title="下载离线版 APK">⤓</button></p>
+        <div class="chips" id="localPmRow"><span class="hint">还没导入</span></div>
+        <div class="row" style="margin-top:6px">
+          <div class="file btn ghost">＋ 导入 .pmtiles（可多选）<input type="file" id="filePm" accept=".pmtiles" multiple /></div>
+          <button class="btn ghost" id="btnLocalClear" style="display:none">清空</button>
         </div>
+        <p class="hint">文件存在浏览器里（IndexedDB），刷新、关掉再开都还在；点上面的名字切过去。清浏览器数据会一起清掉，换浏览器也不通用。也可以直接把文件拖到地图上。</p>
       </div>
 
       <div class="sec">
@@ -675,23 +677,135 @@ async function loadUrl(rawUrl){
   }
 }
 
-/* ---------- 本地文件导入 ---------- */
+/* ---------- 本地文件导入（多个，存 IndexedDB，点名字切换） ---------- */
 function objectUrl(file){ return URL.createObjectURL(file); }
+const PM_DB = 'omap-web-pmtiles';
+const localPMs = [];          // {name, blob, url, size}
+let activeLocalPm = '';
 
-$('filePm').addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  setDot('load'); setStatus('读取本地 ' + f.name + '…', 'info');
-  addBasemap(objectUrl(f), f.name.replace(/\.pmtiles$/i, ''));
-  setStatus('已加载本地底图：' + f.name, 'ok');
+function pmDb(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(PM_DB, 1);
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('files')) r.result.createObjectStore('files', { keyPath: 'name' }); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function pmAll(){
+  const db = await pmDb();
+  return new Promise((res, rej) => {
+    const q = db.transaction('files', 'readonly').objectStore('files').getAll();
+    q.onsuccess = () => res(q.result || []);
+    q.onerror = () => rej(q.error);
+  });
+}
+async function pmPut(row){
+  const db = await pmDb();
+  return new Promise((res, rej) => {
+    const t = db.transaction('files', 'readwrite');
+    t.objectStore('files').put(row);
+    t.oncomplete = () => res();
+    t.onerror = () => rej(t.error);
+  });
+}
+async function pmClear(){
+  const db = await pmDb();
+  return new Promise((res, rej) => {
+    const t = db.transaction('files', 'readwrite');
+    t.objectStore('files').clear();
+    t.oncomplete = () => res();
+    t.onerror = () => rej(t.error);
+  });
+}
+
+function fmtMB(n){ return n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+
+function renderLocalPmRow(){
+  const box = $('localPmRow');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!localPMs.length) { box.innerHTML = '<span class="hint">还没导入</span>'; }
+  localPMs.forEach((r) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (activeLocalPm === r.name ? ' on' : '');
+    b.textContent = r.name.replace(/\.pmtiles$/i, '');
+    b.title = r.name + ' · ' + fmtMB(r.size);
+    b.onclick = () => activateLocalPm(r.name);
+    box.appendChild(b);
+  });
+  const clr = $('btnLocalClear');
+  if (clr) clr.style.display = localPMs.length ? '' : 'none';
+}
+
+function activateLocalPm(name){
+  const r = localPMs.find((x) => x.name === name);
+  if (!r) return;
+  activeLocalPm = name;
+  setDot('load'); setStatus('读取本地 ' + r.name + '（' + fmtMB(r.size) + '）…', 'info');
+  addBasemap(r.url, r.name.replace(/\.pmtiles$/i, ''));
+  renderLocalPmRow();
+  // 飞到文件覆盖的范围，不然还停在上一座城，看着像空白
+  flyToPm(r.url, () => setStatus('已切换到本地底图：' + r.name, 'ok'));
+}
+function flyToPm(url, done){
+  try {
+    const pm = new pmtiles.PMTiles(url);
+    pm.getHeader().then((h) => {
+      if (h && isFinite(h.minLon) && isFinite(h.maxLat)) {
+        map.fitBounds([[h.minLon, h.minLat], [h.maxLon, h.maxLat]], { padding: 24, maxZoom: 15 });
+      }
+      if (done) done();
+    }).catch(() => { if (done) done(); });
+  } catch (e) { if (done) done(); }
+}
+
+async function addLocalPM(file){
+  if (!file) return;
+  if (!/\.pmtiles$/i.test(file.name)) { setStatus('请选择 .pmtiles 文件', 'err'); return; }
+  const existed = localPMs.find((x) => x.name === file.name);
+  if (existed) { try { URL.revokeObjectURL(existed.url); } catch (e) {} localPMs.splice(localPMs.indexOf(existed), 1); }
+  const rec = { name: file.name, blob: file, size: file.size, ts: Date.now() };
+  localPMs.push({ name: rec.name, blob: file, url: objectUrl(file), size: file.size });
+  try { await pmPut(rec); } catch (e) { console.warn('本地底图没存进浏览器', e); }
+  renderLocalPmRow();
+  activateLocalPm(file.name);
+}
+
+async function initLocalPMs(){
+  try {
+    const rows = await pmAll();
+    rows.sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach((r) => {
+      if (!r.blob) return;
+      localPMs.push({ name: r.name, blob: r.blob, url: objectUrl(r.blob), size: r.blob.size || 0 });
+    });
+  } catch (e) { console.warn('读取本地底图失败', e); }
+  renderLocalPmRow();
+}
+
+$('filePm').addEventListener('change', async (e) => {
+  const files = Array.from((e.target.files) || []);
+  for (const f of files) await addLocalPM(f);
+  e.target.value = '';
+});
+if ($('btnLocalClear')) $('btnLocalClear').addEventListener('click', async () => {
+  if (!localPMs.length) return;
+  localPMs.forEach((r) => { try { URL.revokeObjectURL(r.url); } catch (e) {} });
+  localPMs.length = 0; activeLocalPm = '';
+  await pmClear();
+  renderLocalPmRow();
+  const v = document.querySelector('[data-preset="vector"]');
+  if (v) v.click();            // 别停在被吊销的 blob 底图上
+  setStatus('已清空本地底图，已切回在线矢量街道', 'ok');
 });
 ['dragover','drop'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
-document.addEventListener('drop', (e) => {
-  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  if (!f) return;
-  if (/\.pmtiles$/i.test(f.name)) { addBasemap(objectUrl(f), f.name.replace(/\.pmtiles$/i, '')); setStatus('已加载本地底图：' + f.name, 'ok'); }
-  else if (/\.(geojson|json)$/i.test(f.name)) readGeo(f);
+document.addEventListener('drop', async (e) => {
+  const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+  for (const f of files) {
+    if (/\.pmtiles$/i.test(f.name)) await addLocalPM(f);
+    else if (/\.(geojson|json)$/i.test(f.name)) readGeo(f);
+  }
 });
+setTimeout(initLocalPMs, 300);
 
 /* ---------- GeoJSON 图层 ---------- */
 function kindOfName(name, hint){
