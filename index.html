@@ -4073,9 +4073,12 @@ $('btnMyLocO').addEventListener('click', () => useMyLocation('origin'));
 $('btnMyLocD').addEventListener('click', () => useMyLocation('dest'));
 
 /* 路线小指南针：指向终点 */
+// 罗盘方位角：0=正北、顺时针（球面公式，x 是南北分量、y 是东西分量）
+// 罗盘方位角：0=正北、顺时针。y 必须是「东分量」，原来误用了纬度差，
+// 结果正东/正西都算成 0°，箭头整体偏方向（已修正）
 function bearingTo(a, b){
   const toR = Math.PI / 180;
-  const y = Math.sin((b[1] - a[1]) * toR) * Math.cos(b[1] * toR);
+  const y = Math.sin((b[0] - a[0]) * toR) * Math.cos(b[1] * toR);
   const x = Math.cos(a[1] * toR) * Math.sin(b[1] * toR) - Math.sin(a[1] * toR) * Math.cos(b[1] * toR) * Math.cos((b[0] - a[0]) * toR);
   return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
 }
@@ -4210,11 +4213,13 @@ function paintRouteCmp(){
   if (deg == null){ el.hidden = true; if (t) t.hidden = true; return; }
   el.hidden = false;
   const hasPhone = devHeading != null;
-  const fwd = hasPhone ? devHeading : (map.getBearing() || 0);
+  // 走动时以 GPS 位移方向为准（浏览器罗盘在口袋/车里不可靠），静止才退回暖器/地图北向
+  const useGps = gpsCourse != null;
+  const fwd = useGps ? gpsCourse : (hasPhone ? devHeading : (map.getBearing() || 0));
   $('rcArrow').style.transform = 'rotate(' + (deg - fwd).toFixed(1) + 'deg)';
   // 起步前：手机朝向和路线差太多就先让人转好，别报“直行多少米”
   let gap = null, aligned = true;
-  if (hasPhone){
+  if (hasPhone && !useGps){
     gap = (((deg - fwd) % 360) + 540) % 360 - 180;
     if (Math.abs(gap) <= 35) alignOk = true;
     if (!alignOk && routeStartGps && gpsPos && distKm([routeStartGps.lng, routeStartGps.lat], [gpsPos.lng, gpsPos.lat]) > 0.02) alignOk = true;
@@ -4237,9 +4242,9 @@ function paintRouteCmp(){
   }
   const rd = relDirWeb(deg, fwd);
   const dir = ['北','东北','东','东南','南','西南','西','西北'][Math.round(((deg % 360) / 45)) % 8];
-  const rev = gpsCourse != null && angGap(deg, gpsCourse) > 105;
+  const rev = useGps && angGap(deg, gpsCourse) > 115;
   el.classList.toggle('warn', rev);
-  el.title = '路标箭头：' + (hasPhone ? '按手机朝向算，' + rd.t : '手机没有方向传感器，按地图北向算，朝' + dir) + '（' + Math.round(deg) + '°）';
+  el.title = '路标箭头指向该走的方向：' + (useGps ? '按 GPS 走动方向纠正，' : hasPhone ? '暂按手机罗盘（走动后改用 GPS），' : '手机无方向数据，按地图北向，') + '路线此处朝' + Math.round(deg) + '°';
   if (t){
     const body = g ? ' · 剩余 ' + (g.rem >= 1 ? g.rem.toFixed(1) + ' km' : Math.round(g.rem * 1000) + ' m') + (g.next ? ' · ' + g.next : '') : '';
     t.hidden = false;
